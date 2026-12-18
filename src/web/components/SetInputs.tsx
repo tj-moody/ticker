@@ -1,4 +1,5 @@
 import type { Exercise, SetValues } from '../api'
+import { fromDisplay, toDisplay, useUnits, type Unit } from '../units'
 
 const num = (s: string) => (s === '' ? null : Number(s))
 
@@ -18,18 +19,34 @@ export function SetInputs({
   onChange: (v: SetValues) => void
   mode: 'plan' | 'log'
 }) {
-  const field = (k: 'reps' | 'weight' | 'durationSec' | 'distanceM', unit: string, step = '1') => (
-    <label className="row" style={{ gap: 4 }}>
-      <input className="num" type="number" inputMode="decimal" step={step} min="0" value={v[k] ?? ''} onChange={(ev) => onChange({ ...v, [k]: num(ev.target.value) })} />
-      <span className="dim">{unit}</span>
-    </label>
-  )
+  const units = useUnits()
+  const field = (k: 'reps' | 'weight' | 'durationSec' | 'distanceM', unit: string | Unit, step = '1') => {
+    const u = typeof unit === 'string' ? null : unit
+    const shown = v[k] == null ? '' : u ? toDisplay(v[k], u) : v[k]
+    return (
+      <label className="row" style={{ gap: 4 }}>
+        <input
+          className="num"
+          type="number"
+          inputMode="decimal"
+          step={step}
+          min="0"
+          value={shown}
+          onChange={(ev) => {
+            const n = num(ev.target.value)
+            onChange({ ...v, [k]: n != null && u ? fromDisplay(n, u) : n })
+          }}
+        />
+        <span className="dim">{u ? u.label : (unit as string)}</span>
+      </label>
+    )
+  }
   return (
     <>
       {e.tracksReps && field('reps', 'reps')}
-      {e.tracksDistance && field('distanceM', 'm', 'any')}
+      {e.tracksDistance && field('distanceM', units.distance(e), 'any')}
       {e.tracksTime && field('durationSec', 's')}
-      {mode === 'log' && e.tracksWeight && field('weight', 'kg', 'any')}
+      {mode === 'log' && e.tracksWeight && field('weight', units.weight, 'any')}
       {mode === 'plan' ? (
         <button className={`chip${v.perSide ? ' selected' : ''}`} style={{ padding: '1px 8px' }} onClick={() => onChange({ ...v, perSide: !v.perSide })}>
           /side

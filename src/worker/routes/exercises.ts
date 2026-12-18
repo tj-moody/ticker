@@ -23,6 +23,7 @@ const editable = (b: ExerciseInput) => ({
   tracksTime: b.tracksTime,
   tracksDistance: b.tracksDistance,
   perSideDefault: b.perSideDefault,
+  longDistance: b.longDistance,
 })
 
 app.get('/', async (c) => {

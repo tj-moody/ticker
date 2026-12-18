@@ -6,9 +6,9 @@
     "typecheck": "tsc -b",
     "deploy": "npm run build && cf deploy --prebuilt",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "cf d1 migrations apply $(sed -n \"s/^const D1_ID = '\\\\(.*\\\\)'/\\\\1/p\" cloudflare.config.ts) --local --persist-to .cloudflare/state",
+    "db:migrate:local": "cf d1 migrations apply $(sed -n \"s/^const D1_ID = '\\\\(.*\\\\)'/\\\\1/p\" cloudflare.config.ts) --local --persist-to .cloudflare/state",
     "db:migrate:remote": "cf d1 migrations apply $(sed -n \"s/^const D1_ID = '\\\\(.*\\\\)'/\\\\1/p\" cloudflare.config.ts)",
-    "db:seed": "tsx scripts/seed-exercises.ts --local",
+    "db:seed:local": "tsx scripts/seed-exercises.ts --local",
     "db:seed:remote": "tsx scripts/seed-exercises.ts --remote"
   },
   "type": "module",

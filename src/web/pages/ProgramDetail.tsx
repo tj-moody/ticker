@@ -51,7 +51,7 @@ const blankSet = (e?: Exercise): DraftSet => ({
   reps: e?.tracksReps ? 8 : null,
   weight: null,
   durationSec: e?.tracksTime ? 30 : null,
-  distanceM: e?.tracksDistance ? 20 : null,
+  distanceM: e?.tracksDistance ? (e.longDistance ? 5000 : 20) : null,
   perSide: e?.perSideDefault ?? false,
   rpe: null,
 })

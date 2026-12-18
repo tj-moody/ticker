@@ -49,8 +49,8 @@ for (const e of data) {
   const perSide = /single|one[- ]arm|one[- ]leg|unilateral|side plank|copenhagen/i.test(e.name) ? 1 : 0
   const images = e.images.map((p) => `${BASE}/exercises/${p}`)
   out.push(
-    `INSERT INTO exercises (source_id, name, category, equipment, mechanic, primary_muscles, secondary_muscles, instructions, images, tracks_weight, tracks_reps, tracks_time, tracks_distance, per_side_default) VALUES (` +
-      [q(e.id), q(e.name), q(e.category), q(e.equipment), q(e.mechanic), j(e.primaryMuscles), j(e.secondaryMuscles), j(e.instructions), j(images), m.w, m.r, m.t, m.d, perSide].join(', ') +
+    `INSERT INTO exercises (source_id, name, category, equipment, mechanic, primary_muscles, secondary_muscles, instructions, images, tracks_weight, tracks_reps, tracks_time, tracks_distance, per_side_default, long_distance) VALUES (` +
+      [q(e.id), q(e.name), q(e.category), q(e.equipment), q(e.mechanic), j(e.primaryMuscles), j(e.secondaryMuscles), j(e.instructions), j(images), m.w, m.r, m.t, m.d, perSide, e.category === 'cardio' && m.d ? 1 : 0].join(', ') +
       `) ON CONFLICT(source_id) DO UPDATE SET name=excluded.name, category=excluded.category, equipment=excluded.equipment, mechanic=excluded.mechanic, primary_muscles=excluded.primary_muscles, secondary_muscles=excluded.secondary_muscles, instructions=excluded.instructions, images=excluded.images;`,
   )
 }

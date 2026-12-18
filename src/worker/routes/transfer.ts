@@ -38,6 +38,7 @@ interface CustomExercise {
   tracksTime: boolean
   tracksDistance: boolean
   perSideDefault: boolean
+  longDistance?: boolean // km/mi rather than m/yd
 }
 
 export interface ProgramFile {
@@ -97,6 +98,7 @@ app.get('/programs/:id/export', async (c) => {
         tracksTime: e.tracksTime,
         tracksDistance: e.tracksDistance,
         perSideDefault: e.perSideDefault,
+        ...(e.longDistance && { longDistance: true }),
       }
     }
   }
@@ -181,6 +183,7 @@ app.post('/programs/import', async (c) => {
         tracksTime: !!def.tracksTime,
         tracksDistance: !!def.tracksDistance,
         perSideDefault: !!def.perSideDefault,
+        longDistance: !!def.longDistance,
       })
       .returning({ id: exercises.id })
     idByKey.set(key, row.id)

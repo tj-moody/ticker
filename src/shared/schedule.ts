@@ -6,6 +6,8 @@ export interface Schedule {
   kind: ScheduleKind
   anchor: string | null // YYYY-MM-DD, required for cycle
   slots: { position: number; programDayId: number | null }[]
+  /** cycle only: rest days inserted at `date`; later dates shift by `days` */
+  pauses?: { date: string; days: number }[]
 }
 
 export type Overrides = Map<string, number | null> // date -> programDayId (null = rest)
@@ -41,7 +43,15 @@ export function scheduledOn(date: string, s: Schedule, overrides?: Overrides): n
   } else {
     const len = s.slots.reduce((m, x) => Math.max(m, x.position + 1), 0)
     if (!len || !s.anchor) return []
-    pos = ((daysBetween(s.anchor, date) % len) + len) % len
+    let offset = 0
+    for (const p of s.pauses ?? []) {
+      const into = daysBetween(p.date, date)
+      if (into < 0) continue // pause is after this date: no effect
+      if (into < p.days) return [] // inside an inserted rest
+      offset += p.days
+    }
+    const n = daysBetween(s.anchor, date) - offset
+    pos = ((n % len) + len) % len
   }
   return s.slots
     .filter((x) => x.position === pos && x.programDayId != null)

@@ -12,6 +12,8 @@ export const users = sqliteTable('users', {
   name: text('name').notNull(),
   email: text('email').unique(),
   units: text('units', { enum: ['kg', 'lb'] }).notNull().default('kg'),
+  // weights/distances are always stored in kg / meters; these only pick display units
+  distanceUnits: text('distance_units', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
   // FK to programs added logically; not enforced to avoid a circular reference
   activeProgramId: integer('active_program_id'),
   createdAt: createdAt(),
@@ -41,6 +43,8 @@ export const exercises = sqliteTable(
     tracksTime: integer('tracks_time', { mode: 'boolean' }).notNull().default(false),
     tracksDistance: integer('tracks_distance', { mode: 'boolean' }).notNull().default(false),
     perSideDefault: integer('per_side_default', { mode: 'boolean' }).notNull().default(false),
+    // distance shown in km/mi (runs) instead of m/yd (sprints, carries)
+    longDistance: integer('long_distance', { mode: 'boolean' }).notNull().default(false),
     archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
   },
@@ -93,6 +97,19 @@ export const scheduleSlots = sqliteTable(
     programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'cascade' }), // null = rest
   },
   (t) => [index('schedule_slots_program_idx').on(t.programId)],
+)
+
+// Rest days inserted into a repeating cycle ("push back"): `days` rest days
+// start at `date` and everything after shifts later. Earlier dates are untouched.
+export const schedulePauses = sqliteTable(
+  'schedule_pauses',
+  {
+    id: id(),
+    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(), // YYYY-MM-DD
+    days: integer('days').notNull().default(1),
+  },
+  (t) => [uniqueIndex('schedule_pauses_program_date_idx').on(t.programId, t.date)],
 )
 
 // One-off changes on a specific date: move / swap / skip a day

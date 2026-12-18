@@ -90,7 +90,7 @@ function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () =>
   const qc = useQueryClient()
   const builtin = exercise != null && exercise.userId == null
   const [form, setForm] = useState<Partial<Exercise>>(
-    exercise ?? { name: '', tracksWeight: true, tracksReps: true, tracksTime: false, tracksDistance: false, perSideDefault: false },
+    exercise ?? { name: '', tracksWeight: true, tracksReps: true, tracksTime: false, tracksDistance: false, perSideDefault: false, longDistance: false },
   )
   const save = useMutation({
     mutationFn: async () => {
@@ -122,6 +122,15 @@ function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () =>
         <button className={`chip${form.perSideDefault ? ' selected' : ''}`} onClick={() => setForm({ ...form, perSideDefault: !form.perSideDefault })}>
           per side
         </button>
+        {form.tracksDistance && (
+          <button
+            className={`chip${form.longDistance ? ' selected' : ''}`}
+            onClick={() => setForm({ ...form, longDistance: !form.longDistance })}
+            title="Show distance in km/mi instead of m/yd"
+          >
+            long distance
+          </button>
+        )}
       </div>
       {exercise && exercise.instructions.length > 0 && (
         <ol className="dim" style={{ margin: 0, paddingLeft: '1.25rem' }}>

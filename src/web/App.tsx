@@ -6,6 +6,7 @@ import Log from './pages/Log'
 import ProgramDetail from './pages/ProgramDetail'
 import Programs from './pages/Programs'
 import Progress from './pages/Progress'
+import Settings from './pages/Settings'
 import WorkoutView from './pages/WorkoutView'
 
 const tabs = [
@@ -26,6 +27,10 @@ export default function App() {
     <>
       <header>
         <h1>ticker</h1>
+        <span style={{ marginLeft: 'auto' }} />
+        <button className={`ghost${pathname === '/settings' ? ' active' : ''}`} onClick={() => navigate('/settings')}>
+          Settings
+        </button>
         <button
           className="ghost"
           onClick={() => {
@@ -54,6 +59,7 @@ export default function App() {
         <Route path="/programs/:id" element={<ProgramDetail />} />
         <Route path="/exercises" element={<Exercises />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<p className="dim">Not found.</p>} />
       </Routes>
     </>

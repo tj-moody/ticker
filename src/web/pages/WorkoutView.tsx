@@ -5,15 +5,16 @@ import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
 import { SetInputs } from '../components/SetInputs'
+import { toDisplay, useUnits, type Unit } from '../units'
 
 const fmt = (n: number) => String(+n.toFixed(2))
 const allSame = <T,>(xs: T[]) => xs.every((x) => x === xs[0])
 
 /** One set's "volume" part without weight: "8", "20 s", "6×20 m". */
-function amount(s: SetValues) {
+function amount(s: SetValues, dist: Unit) {
   const parts: string[] = []
   if (s.reps != null) parts.push(fmt(s.reps))
-  if (s.distanceM != null) parts.push(`${fmt(s.distanceM)} m`)
+  if (s.distanceM != null) parts.push(`${toDisplay(s.distanceM, dist)} ${dist.label}`)
   if (s.durationSec != null) parts.push(`${fmt(s.durationSec)} s`)
   return parts.join('×') // tight: "3 × 6×20 m" reads as 3 sets of 6×20 m
 }
@@ -23,10 +24,11 @@ function amount(s: SetValues) {
  *   3 × 8 @ 100 kg  ·  3 × 8 @ 1 / 2 / 3 kg  ·  8, 8, 7 @ 100 kg
  *   8 @ 100, 6 @ 110 kg  ·  3 × 20 s · per side
  */
-function summarize(sets: SetValues[]) {
+function summarize(sets: SetValues[], wu: Unit, dist: Unit) {
   if (!sets.length) return ''
-  const amounts = sets.map(amount)
-  const weights = sets.map((s) => s.weight)
+  const amounts = sets.map((s) => amount(s, dist))
+  const weights = sets.map((s) => (s.weight == null ? null : toDisplay(s.weight, wu)))
+  const L = wu.label
   const hasWeight = weights.some((w) => w != null)
   const side = sets.every((s) => s.perSide) ? ' · per side' : ''
 
@@ -35,12 +37,12 @@ function summarize(sets: SetValues[]) {
     const repsOnly = sets.every((x) => x.reps != null && x.durationSec == null && x.distanceM == null)
     body = (allSame(amounts) ? `${sets.length} × ${amounts[0]}` : amounts.join(', ')) + (repsOnly ? ' reps' : '')
   } else if (allSame(weights)) {
-    const kg = `${fmt(weights[0] ?? 0)} kg`
+    const kg = `${fmt(weights[0] ?? 0)} ${L}`
     body = allSame(amounts) ? `${sets.length} × ${amounts[0]} @ ${kg}` : `${amounts.join(', ')} @ ${kg}`
   } else if (allSame(amounts)) {
-    body = `${sets.length} × ${amounts[0]} @ ${weights.map((w) => fmt(w ?? 0)).join(' / ')} kg`
+    body = `${sets.length} × ${amounts[0]} @ ${weights.map((w) => fmt(w ?? 0)).join(' / ')} ${L}`
   } else {
-    body = sets.map((s, i) => `${amounts[i]} @ ${fmt(s.weight ?? 0)}`).join(', ') + ' kg'
+    body = sets.map((_, i) => `${amounts[i]} @ ${fmt(weights[i] ?? 0)}`).join(', ') + ` ${L}`
   }
   return body + side
 }
@@ -57,6 +59,7 @@ export default function WorkoutView() {
   const refetch = () => qc.invalidateQueries({ queryKey: key })
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
   const now = useNow(1000)
+  const units = useUnits()
 
   const send = (setId: number) => {
     clearTimeout(timers.current.get(setId))
@@ -149,7 +152,7 @@ export default function WorkoutView() {
             </div>
             {we.previous && (
               <div className="dim small-text">
-                Last ({shortDate(we.previous.date)}): {summarize(we.previous.sets)}
+                Last ({shortDate(we.previous.date)}): {summarize(we.previous.sets, units.weight, units.distance(we.exercise))}
               </div>
             )}
             {we.sets.map((s, i) => (

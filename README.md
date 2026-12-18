@@ -8,9 +8,9 @@ Tooling is the `cf` CLI. All commands are tasks in `projfile.lua`.
 
 ```sh
 npm install
-npm run db:migrate          # local D1 in .cloudflare/state
+npm run db:migrate:local          # local D1 in .cloudflare/state
 cf dev                      # http://localhost:5173
-npm run db:seed             # with dev running: load ~890 exercises
+npm run db:seed:local             # with dev running: load ~890 exercises
 ```
 
 ## Commands
@@ -20,8 +20,8 @@ cf dev                      # vite + worker, one server
 npm run build               # typecheck + build (.cloudflare/output)
 npm run typecheck
 npm run db:generate         # edit src/worker/db/schema.ts, then generate a migration
-npm run db:migrate          # apply locally            (db:migrate:remote for prod)
-npm run db:seed             # seed locally             (db:seed:remote for prod)
+npm run db:migrate:local          # apply locally            (db:migrate:remote for the deployed db)
+npm run db:seed:local             # seed locally             (db:seed:remote for the deployed db)
 npm run deploy              # build + cf deploy --prebuilt
 ```
 

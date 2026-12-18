@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { api, type Exercise, type HistoryRow } from '../api'
 import { LineChart, type Series } from '../components/LineChart'
 import { useExercises } from './Exercises'
+import { useUnits, type Units } from '../units'
 
 // ── metrics ─────────────────────────────────────────────────────────────
 
@@ -15,17 +16,19 @@ const kindOf = (e: Exercise): Kind =>
 
 const LIFT_LABEL: Record<LiftMetric, string> = { e1rm: 'Est. 1RM', top: 'Top weight', volume: 'Volume' }
 
-function metricFor(kind: Kind, lift: LiftMetric): { label: string; unit: string } {
-  if (kind === 'weighted') return { label: LIFT_LABEL[lift], unit: 'kg' }
+function metricFor(kind: Kind, lift: LiftMetric, units: Units, e: Exercise): { label: string; unit: string } {
+  if (kind === 'weighted') return { label: LIFT_LABEL[lift], unit: lift === 'volume' ? `${units.weight.label}·reps` : units.weight.label }
   if (kind === 'time') return { label: 'Longest set', unit: 's' }
-  if (kind === 'distance') return { label: 'Total distance', unit: 'm' }
+  if (kind === 'distance') return { label: 'Total distance', unit: units.distance(e).label }
   return { label: 'Best set', unit: 'reps' }
 }
 
 const fmtNum = (n: number) => String(+n.toFixed(1))
 
 /** One value per session date, plus a short description of the deciding set. */
-function sessionValues(rows: HistoryRow[], kind: Kind, lift: LiftMetric) {
+function sessionValues(rows: HistoryRow[], kind: Kind, lift: LiftMetric, units: Units, e: Exercise) {
+  const wf = units.weight.factor
+  const df = units.distance(e).factor
   const byDate = new Map<string, HistoryRow[]>()
   for (const r of rows) byDate.set(r.date, [...(byDate.get(r.date) ?? []), r])
   const out: { date: string; value: number; detail?: string }[] = []
@@ -34,17 +37,17 @@ function sessionValues(rows: HistoryRow[], kind: Kind, lift: LiftMetric) {
     let detail: string | undefined
     if (kind === 'weighted') {
       if (lift === 'volume') {
-        value = sets.reduce((a, s) => a + (s.weight ?? 0) * (s.reps ?? 0), 0)
+        value = sets.reduce((a, s) => a + ((s.weight ?? 0) / wf) * (s.reps ?? 0), 0)
         detail = `${sets.length} sets`
       } else {
         for (const s of sets) {
-          const w = s.weight ?? 0
+          const w = (s.weight ?? 0) / wf
           const r = s.reps ?? 0
           if (w <= 0 || r <= 0) continue
           const v = lift === 'top' ? w : r === 1 ? w : w * (1 + r / 30) // Epley
           if (v > value) {
             value = v
-            detail = `${fmtNum(w)} kg × ${r}`
+            detail = `${fmtNum(w)} ${units.weight.label} × ${r}`
           }
         }
       }
@@ -53,7 +56,7 @@ function sessionValues(rows: HistoryRow[], kind: Kind, lift: LiftMetric) {
     } else if (kind === 'time') {
       value = Math.max(...sets.map((s) => s.durationSec ?? 0))
     } else {
-      value = sets.reduce((a, s) => a + (s.distanceM ?? 0) * (s.reps ?? 1), 0)
+      value = sets.reduce((a, s) => a + ((s.distanceM ?? 0) / df) * (s.reps ?? 1), 0)
     }
     if (value > 0) out.push({ date, value, detail })
   }
@@ -103,6 +106,7 @@ export default function Progress() {
   }
 
   const { data: exercises = [] } = useExercises()
+  const du = useUnits()
   const byId = new Map(exercises.map((e) => [e.id, e]))
   const histories = useQueries({
     queries: sel.map((s) => ({
@@ -119,8 +123,8 @@ export default function Progress() {
     const rows = histories[i]?.data
     if (!ex || !rows) return []
     const kind = kindOf(ex)
-    const metric = metricFor(kind, lift)
-    const points = sessionValues(rows, kind, lift).filter((p) => p.date >= since)
+    const metric = metricFor(kind, lift, du, ex)
+    const points = sessionValues(rows, kind, lift, du, ex).filter((p) => p.date >= since)
     return [{ sel: s, ex, kind, metric, points }]
   })
 

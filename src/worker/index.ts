@@ -4,6 +4,7 @@ import { getDb, type AppEnv } from './env'
 import admin from './routes/admin'
 import calendar from './routes/calendar'
 import exercises from './routes/exercises'
+import me from './routes/me'
 import programs from './routes/programs'
 import transfer from './routes/transfer'
 import workouts from './routes/workouts'
@@ -24,6 +25,7 @@ app.onError((err, c) => {
 })
 
 app.get('/health', (c) => c.json({ ok: true }))
+app.route('/me', me)
 app.route('/exercises', exercises)
 app.route('/', transfer) // /programs/import, /programs/:id/export
 app.route('/', programs) // /programs, /days

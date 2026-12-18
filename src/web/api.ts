@@ -17,6 +17,7 @@ export interface Exercise {
   tracksTime: boolean
   tracksDistance: boolean
   perSideDefault: boolean
+  longDistance: boolean
 }
 
 export interface SetValues {
@@ -96,9 +97,15 @@ export interface WorkoutFull extends Workout {
 }
 
 export interface CalendarData {
-  scheduled: { date: string; programDayIds: number[] }[]
+  scheduled: { date: string; programDayIds: number[]; overridden: boolean; pausedAt: boolean }[]
   workouts: Workout[]
   days: Record<string, string>
+  activeProgram: {
+    id: number
+    name: string
+    scheduleKind: 'weekly' | 'cycle'
+    days: { id: number; name: string }[]
+  } | null
 }
 
 export interface HistoryRow extends SetValues {
@@ -131,16 +138,4 @@ export const api = {
 export const today = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** "3×8 @ 100kg", "20s /side", "6 × 20m" */
-export function describeSet(s: SetValues): string {
-  const parts: string[] = []
-  if (s.reps != null) parts.push(`${s.reps}`)
-  if (s.distanceM != null) parts.push(`${s.distanceM}m`)
-  if (s.durationSec != null) parts.push(`${s.durationSec}s`)
-  let out = parts.join(' × ')
-  if (s.weight != null) out += ` @ ${s.weight}kg`
-  if (s.perSide) out += ' /side'
-  return out || '—'
 }
