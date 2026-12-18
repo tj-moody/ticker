@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 
 // Seeds built-in exercises from yuhonas/free-exercise-db (public domain, ~870).
 //   tsx scripts/seed-exercises.ts --local [url]   dev server must be running (default http://localhost:5173)
-//   tsx scripts/seed-exercises.ts --remote        via `cf d1 query --batch`, id read from cloudflare.config.ts
+//   tsx scripts/seed-exercises.ts --remote [from] via `cf d1 query --batch`, id read from cloudflare.config.ts;
+//                                                 retries failed batches, `from` resumes at a statement index
 // (`cf d1 query` has no --local mode, hence the dev-only endpoint for local.)
 // Idempotent: upserts on source_id and leaves the tracks_* flags alone on
 // re-seed, so hand-fixed metrics survive.
@@ -71,12 +72,35 @@ if (mode === '--local') {
 } else if (mode === '--remote') {
   const id = readFileSync('cloudflare.config.ts', 'utf8').match(/const D1_ID = '([^']+)'/)?.[1]
   if (!id || id.startsWith('00000000-')) throw new Error('set the real D1_ID in cloudflare.config.ts first')
-  mkdirSync('.seed', { recursive: true })
-  for (let i = 0; i < out.length; i += CHUNK) {
-    const file = `.seed/batch-${i / CHUNK}.json`
-    writeFileSync(file, JSON.stringify(out.slice(i, i + CHUNK).map((sql) => ({ sql }))))
-    execFileSync('cf', ['d1', 'query', id, '--batch', `@${file}`, '--quiet'], { stdio: ['ignore', 'ignore', 'inherit'] })
-    console.log(`  ${Math.min(i + CHUNK, out.length)}/${out.length}`)
+  // cf takes --batch as inline JSON only (no @file); 50 statements is ~75KB,
+  // well under the OS argument-size limit.
+  const REMOTE_CHUNK = 50
+  // resume with `--remote <statement index>` (re-running batches is harmless: upserts)
+  const from = Number(arg ?? 0) || 0
+  const run = (batch: string) =>
+    execFileSync('cf', ['d1', 'query', id, '--batch', batch, '--quiet'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' })
+
+  for (let i = from - (from % REMOTE_CHUNK); i < out.length; i += REMOTE_CHUNK) {
+    const batch = JSON.stringify(out.slice(i, i + REMOTE_CHUNK).map((sql) => ({ sql })))
+    for (let attempt = 1; ; attempt++) {
+      try {
+        run(batch)
+        break
+      } catch (err) {
+        // print cf's own output, not the (huge) command line
+        const e = err as { stdout?: string; stderr?: string; status?: number }
+        const msg = (e.stderr || e.stdout || String(err)).trim().slice(0, 2000)
+        if (attempt >= 5) {
+          console.error(`\nbatch at statement ${i} failed after ${attempt} attempts:\n${msg}`)
+          console.error(`\nresume with: npx tsx scripts/seed-exercises.ts --remote ${i}`)
+          process.exit(1)
+        }
+        const wait = 1000 * 2 ** (attempt - 1)
+        console.error(`  batch at ${i} failed (attempt ${attempt}), retrying in ${wait / 1000}s: ${msg.split('\n').find((l) => /\w/.test(l))?.replace(/^[│┌└\s]+/, '') ?? ''}`)
+        execFileSync('sleep', [String(wait / 1000)])
+      }
+    }
+    console.log(`  ${Math.min(i + REMOTE_CHUNK, out.length)}/${out.length}`)
   }
   console.log(`seeded ${data.length} exercises into remote D1 ${id}`)
 } else {
