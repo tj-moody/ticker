@@ -1,7 +1,8 @@
 import { and, asc, countDistinct, desc, eq, isNull, max, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { exercises, loggedSets, workoutExercises, workouts } from '../db/schema'
+import { dayExercises, exerciseSettings, exercises, programDays, programs, users, loggedSets, workoutExercises, workouts } from '../db/schema'
+import { withSettings } from '../exerciseSettings'
 import { intParam, type AppEnv } from '../env'
 
 const app = new Hono<AppEnv>()
@@ -29,7 +30,7 @@ const editable = (b: ExerciseInput) => ({
 app.get('/', async (c) => {
   const db = c.get('db')
   const rows = await db.select().from(exercises).where(visible(c.get('userId'))).orderBy(asc(exercises.name))
-  return c.json(rows)
+  return c.json(await withSettings(c, rows))
 })
 
 // Exercises with at least one completed set, most recently trained first.
@@ -58,7 +59,7 @@ app.get('/:id', async (c) => {
     .from(exercises)
     .where(and(eq(exercises.id, intParam(c, 'id')), visible(c.get('userId'))))
   if (!row) throw new HTTPException(404, { message: 'exercise not found' })
-  return c.json(row)
+  return c.json((await withSettings(c, [row]))[0])
 })
 
 app.post('/', async (c) => {
@@ -72,17 +73,33 @@ app.post('/', async (c) => {
   return c.json(row, 201)
 })
 
-// Built-ins are read-only; edit a copy instead (POST /:id/fork).
+// What an exercise tracks belongs to whoever owns it: your own exercises are
+// yours to edit; the shared built-ins only an admin can change (for everyone).
 app.patch('/:id', async (c) => {
   const b = await c.req.json<ExerciseInput>()
-  const [row] = await c
+  const db = c.get('db')
+  const userId = c.get('userId')
+  const [ex] = await db.select().from(exercises).where(and(eq(exercises.id, intParam(c, 'id')), visible(userId)))
+  if (!ex) throw new HTTPException(404, { message: 'exercise not found' })
+  if (ex.userId !== userId) {
+    const [me] = await db.select({ isAdmin: users.isAdmin }).from(users).where(eq(users.id, userId))
+    if (!me?.isAdmin) throw new HTTPException(403, { message: 'built-in exercises can only be changed by an admin' })
+  }
+  const set = editable(b)
+  if (set.name !== undefined && !set.name?.trim()) throw new HTTPException(400, { message: 'name required' })
+  const [row] = await db.update(exercises).set({ ...set, name: set.name?.trim() }).where(eq(exercises.id, ex.id)).returning()
+  return c.json((await withSettings(c, [row]))[0])
+})
+
+// Hide from pickers and the library (still shown wherever it's already used).
+app.put('/:id/hidden', async (c) => {
+  const { hidden } = await c.req.json<{ hidden: boolean }>()
+  await c
     .get('db')
-    .update(exercises)
-    .set(editable(b))
-    .where(and(eq(exercises.id, intParam(c, 'id')), eq(exercises.userId, c.get('userId'))))
-    .returning()
-  if (!row) throw new HTTPException(404, { message: 'not found or not editable' })
-  return c.json(row)
+    .insert(exerciseSettings)
+    .values({ userId: c.get('userId'), exerciseId: intParam(c, 'id'), hidden: !!hidden })
+    .onConflictDoUpdate({ target: [exerciseSettings.userId, exerciseSettings.exerciseId], set: { hidden: !!hidden } })
+  return c.json({ hidden: !!hidden })
 })
 
 app.post('/:id/fork', async (c) => {
@@ -98,12 +115,22 @@ app.post('/:id/fork', async (c) => {
 })
 
 app.delete('/:id', async (c) => {
+  const db = c.get('db')
+  const id = intParam(c, 'id')
+  // a plan can't show a deleted exercise, so it has to come out of programs first
+  const usedIn = await db
+    .selectDistinct({ name: programs.name })
+    .from(dayExercises)
+    .innerJoin(programDays, eq(dayExercises.programDayId, programDays.id))
+    .innerJoin(programs, eq(programDays.programId, programs.id))
+    .where(and(eq(dayExercises.exerciseId, id), eq(programs.userId, c.get('userId')), eq(programs.archived, false)))
+  if (usedIn.length)
+    throw new HTTPException(409, { message: `Still used in ${usedIn.map((p) => p.name).join(', ')}; remove it there first` })
   // soft delete: logs may still reference it
-  await c
-    .get('db')
+  await db
     .update(exercises)
     .set({ archived: true })
-    .where(and(eq(exercises.id, intParam(c, 'id')), eq(exercises.userId, c.get('userId'))))
+    .where(and(eq(exercises.id, id), eq(exercises.userId, c.get('userId'))))
   return c.body(null, 204)
 })
 

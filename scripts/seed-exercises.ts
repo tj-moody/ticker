@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs'
 //   tsx scripts/seed-exercises.ts --remote [from] via `cf d1 query --batch`, id read from cloudflare.config.ts;
 //                                                 retries failed batches, `from` resumes at a statement index
 // (`cf d1 query` has no --local mode, hence the dev-only endpoint for local.)
-// Idempotent: upserts on source_id and leaves the tracks_* flags alone on
-// re-seed, so hand-fixed metrics survive.
+// Idempotent: upserts on source_id and leaves the name, tracks_* and
+// long_distance alone on re-seed, so admin edits survive.
 
 const BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main'
 
@@ -51,7 +51,7 @@ for (const e of data) {
   out.push(
     `INSERT INTO exercises (source_id, name, category, equipment, mechanic, primary_muscles, secondary_muscles, instructions, images, tracks_weight, tracks_reps, tracks_time, tracks_distance, per_side_default, long_distance) VALUES (` +
       [q(e.id), q(e.name), q(e.category), q(e.equipment), q(e.mechanic), j(e.primaryMuscles), j(e.secondaryMuscles), j(e.instructions), j(images), m.w, m.r, m.t, m.d, perSide, e.category === 'cardio' && m.d ? 1 : 0].join(', ') +
-      `) ON CONFLICT(source_id) DO UPDATE SET name=excluded.name, category=excluded.category, equipment=excluded.equipment, mechanic=excluded.mechanic, primary_muscles=excluded.primary_muscles, secondary_muscles=excluded.secondary_muscles, instructions=excluded.instructions, images=excluded.images;`,
+      `) ON CONFLICT(source_id) DO UPDATE SET category=excluded.category, equipment=excluded.equipment, mechanic=excluded.mechanic, primary_muscles=excluded.primary_muscles, secondary_muscles=excluded.secondary_muscles, instructions=excluded.instructions, images=excluded.images;`,
   )
 }
 

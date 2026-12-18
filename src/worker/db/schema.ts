@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 const id = () => integer('id').primaryKey({ autoIncrement: true })
 const createdAt = () =>
@@ -14,6 +14,8 @@ export const users = sqliteTable('users', {
   units: text('units', { enum: ['kg', 'lb'] }).notNull().default('kg'),
   // weights/distances are always stored in kg / meters; these only pick display units
   distanceUnits: text('distance_units', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
+  // can edit the shared built-in exercises
+  isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
   // FK to programs added logically; not enforced to avoid a circular reference
   activeProgramId: integer('active_program_id'),
   createdAt: createdAt(),
@@ -52,6 +54,18 @@ export const exercises = sqliteTable(
     index('exercises_user_idx').on(t.userId),
     uniqueIndex('exercises_source_idx').on(t.sourceId),
   ],
+)
+
+// Per-user view settings for an exercise. Only hiding for now: what an
+// exercise tracks belongs to its owner (or an admin, for built-ins).
+export const exerciseSettings = sqliteTable(
+  'exercise_settings',
+  {
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id').notNull().references(() => exercises.id, { onDelete: 'cascade' }),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.exerciseId] })],
 )
 
 // ── programs (plans) ─────────────────────────────────────────────────────

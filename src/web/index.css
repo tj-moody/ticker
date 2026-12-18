@@ -609,3 +609,15 @@ span.legend-chip {
         overflow: hidden;
     }
 }
+
+.foldout {
+    background: var(--foldout-bg);
+    border-radius: 6px;
+    padding: 0 10px;
+}
+
+/* read-only chips (e.g. a built-in exercise viewed by a non-admin) still show their state */
+.chip:disabled {
+    cursor: default;
+    opacity: 0.75;
+}

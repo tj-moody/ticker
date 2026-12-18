@@ -6,7 +6,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: Exercise) => void }) {
   const { data = [] } = useExercises()
   const [q, setQ] = useState('')
   const s = q.toLowerCase()
-  const matches = s ? data.filter((e) => e.name.toLowerCase().includes(s)).slice(0, 8) : []
+  const matches = s ? data.filter((e) => !e.hidden && e.name.toLowerCase().includes(s)).slice(0, 8) : []
   return (
     <div>
       <input placeholder="Add exercise…" value={q} onChange={(e) => setQ(e.target.value)} />

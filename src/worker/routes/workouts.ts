@@ -11,6 +11,7 @@ import {
   workoutExercises,
   workouts,
 } from '../db/schema'
+import { applySetting, settingsFor } from '../exerciseSettings'
 import { intParam, type AppEnv, type Ctx } from '../env'
 
 const app = new Hono<AppEnv>()
@@ -105,11 +106,12 @@ async function loadWorkout(c: Ctx, id: number) {
     ? await db.select().from(loggedSets).where(inArray(loggedSets.workoutExerciseId, ids)).orderBy(asc(loggedSets.position))
     : []
   const previous = await Promise.all(wes.map(({ we }) => lastSession(c, we.exerciseId, w)))
+  const settings = await settingsFor(c, wes.map((r) => r.exercise.id))
   return {
     ...w,
     exercises: wes.map(({ we, exercise }, i) => ({
       ...we,
-      exercise,
+      exercise: applySetting(exercise, settings.get(exercise.id)),
       sets: sets.filter((s) => s.workoutExerciseId === we.id),
       previous: previous[i],
     })),
@@ -204,11 +206,12 @@ app.post('/:id/exercises', async (c) => {
   const w = await loadWorkout(c, intParam(c, 'id'))
   const b = await c.req.json<{ exerciseId: number }>()
   const db = c.get('db')
-  const [ex] = await db
+  const [ex0] = await db
     .select()
     .from(exercises)
     .where(and(eq(exercises.id, b.exerciseId), or(isNull(exercises.userId), eq(exercises.userId, c.get('userId')))))
-  if (!ex) throw new HTTPException(404, { message: 'exercise not found' })
+  if (!ex0) throw new HTTPException(404, { message: 'exercise not found' })
+  const ex = applySetting(ex0, (await settingsFor(c, [ex0.id])).get(ex0.id))
   const [we] = await db
     .insert(workoutExercises)
     .values({ workoutId: w.id, exerciseId: ex.id, position: w.exercises.length })

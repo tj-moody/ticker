@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
 import { SetInputs } from '../components/SetInputs'
-import { toDisplay, useUnits, type Unit } from '../units'
+import { toDisplay, usePrefs, useUnits, type Unit } from '../units'
+import { ExerciseForm } from './Exercises'
 
 const fmt = (n: number) => String(+n.toFixed(2))
 const allSame = <T,>(xs: T[]) => xs.every((x) => x === xs[0])
@@ -60,6 +61,8 @@ export default function WorkoutView() {
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
   const now = useNow(1000)
   const units = useUnits()
+  const [editing, setEditing] = useState<number | null>(null)
+  const isAdmin = usePrefs().data?.isAdmin ?? false
 
   const send = (setId: number) => {
     clearTimeout(timers.current.get(setId))
@@ -148,8 +151,18 @@ export default function WorkoutView() {
             <div className="row">
               <strong>{we.exercise.name}</strong>
               <span style={{ marginLeft: 'auto' }} />
+              {(we.exercise.userId != null || isAdmin) && (
+                <button className="linklike" onClick={() => setEditing(editing === we.id ? null : we.id)} title="Fix what this exercise tracks">
+                  edit
+                </button>
+              )}
               <button className="linklike" onClick={() => confirm(`Remove ${we.exercise.name}?`) && delExercise.mutate(we.id)}>remove</button>
             </div>
+            {editing === we.id && (
+              <div className="foldout">
+                <ExerciseForm key={we.exercise.id} exercise={we.exercise} onDone={() => setEditing(null)} />
+              </div>
+            )}
             {we.previous && (
               <div className="dim small-text">
                 Last ({shortDate(we.previous.date)}): {summarize(we.previous.sets, units.weight, units.distance(we.exercise))}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, type Exercise } from '../api'
+import { usePrefs } from '../units'
 
 const METRICS = [
   ['tracksWeight', 'weight'],
@@ -21,13 +22,23 @@ export default function Exercises() {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
+  const [view, setView] = useState<'all' | 'used' | 'hidden'>('all')
+  const { data: logged = [] } = useQuery({
+    queryKey: ['exercises', 'logged'],
+    queryFn: () => api.get<{ id: number }[]>('/exercises/logged'),
+  })
+  const usedIds = useMemo(() => new Set(logged.map((l) => l.id)), [logged])
+  const hiddenCount = data.filter((e) => e.hidden).length
 
   const filtered = useMemo(() => {
     const s = search.toLowerCase()
     return data.filter(
-      (e) => !s || e.name.toLowerCase().includes(s) || e.primaryMuscles.some((m) => m.includes(s)) || e.equipment?.includes(s),
+      (e) =>
+        (view === 'hidden' ? e.hidden : !e.hidden) &&
+        (view !== 'used' || usedIds.has(e.id) || e.userId != null) &&
+        (!s || e.name.toLowerCase().includes(s) || e.primaryMuscles.some((m) => m.includes(s)) || e.equipment?.includes(s)),
     )
-  }, [data, search])
+  }, [data, search, view, usedIds])
 
   if (error) return <p className="error">{error.message}</p>
   return (
@@ -36,6 +47,19 @@ export default function Exercises() {
         <input placeholder="Search name, muscle, equipment" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1 }} />
         <button className="chip" onClick={() => setCreating(true)}>New exercise</button>
         <span className="dim">{filtered.length}</span>
+      </div>
+      <div className="row">
+        {(
+          [
+            ['all', 'All'],
+            ['used', 'Mine', 'Logged or created by you'],
+            ['hidden', `Hidden${hiddenCount ? ` (${hiddenCount})` : ''}`],
+          ] as const
+        ).map(([v, label, title]) => (
+          <button key={v} className={`chip small${view === v ? ' selected' : ''}`} onClick={() => setView(v)} title={title}>
+            {label}
+          </button>
+        ))}
       </div>
       {creating && <ExerciseForm onDone={() => setCreating(false)} />}
       {isLoading ? (
@@ -86,46 +110,82 @@ function ExerciseRow({ e, open, onToggle }: { e: Exercise; open: boolean; onTogg
   )
 }
 
-function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () => void }) {
+/**
+ * New exercise: fill in, then Create.
+ * Existing exercise you can edit (your own; built-ins only as admin): every
+ * change saves immediately (name on blur / Enter). Otherwise read-only, but hideable.
+ */
+export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () => void }) {
   const qc = useQueryClient()
   const builtin = exercise != null && exercise.userId == null
+  const isAdmin = usePrefs().data?.isAdmin ?? false
+  const canEdit = !builtin || isAdmin
   const [form, setForm] = useState<Partial<Exercise>>(
     exercise ?? { name: '', tracksWeight: true, tracksReps: true, tracksTime: false, tracksDistance: false, perSideDefault: false, longDistance: false },
   )
-  const save = useMutation({
-    mutationFn: async () => {
-      if (!exercise) return api.post('/exercises', form)
-      if (builtin) {
-        // built-ins are shared; customize a personal copy
-        const copy = await api.post<Exercise>(`/exercises/${exercise.id}/fork`)
-        return api.patch(`/exercises/${copy.id}`, form)
-      }
-      return api.patch(`/exercises/${exercise.id}`, form)
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['exercises'] })
-      onDone()
-    },
+  // pick up server-side changes
+  useEffect(() => {
+    if (exercise) setForm(exercise)
+  }, [exercise])
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['exercises'] })
+    qc.invalidateQueries({ queryKey: ['workout'] }) // open workouts show the exercise too
+  }
+  const done = () => {
+    refresh()
+    onDone()
+  }
+  const create = useMutation({ mutationFn: () => api.post('/exercises', form), onSuccess: done })
+  const patch = useMutation({
+    mutationFn: (p: Partial<Exercise>) => api.patch(`/exercises/${exercise!.id}`, p),
+    onSuccess: refresh,
   })
+  const hide = useMutation({
+    mutationFn: (hidden: boolean) => api.put(`/exercises/${exercise!.id}/hidden`, { hidden }),
+    onSuccess: refresh,
+  })
+  const remove = useMutation({ mutationFn: () => api.del(`/exercises/${exercise!.id}`), onSuccess: done })
+  const err = [create, patch, hide, remove].find((m) => m.error)?.error
+
+  const update = (p: Partial<Exercise>) => {
+    if (!canEdit) return
+    setForm({ ...form, ...p })
+    if (exercise) patch.mutate(p)
+  }
+  const saveName = () => {
+    const name = form.name?.trim()
+    if (!exercise || name === exercise.name) return
+    if (!name) return setForm({ ...form, name: exercise.name }) // never save a blank name
+    patch.mutate({ name })
+  }
 
   return (
     <div className="stack" style={{ padding: '8px 0' }}>
       <div className="row">
-        <input value={form.name ?? ''} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Name" style={{ flex: 1 }} />
+        <input
+          value={form.name ?? ''}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          onBlur={saveName}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          placeholder="Name"
+          readOnly={!canEdit}
+          style={{ flex: 1 }}
+        />
       </div>
       <div className="row">
         {METRICS.map(([k, label]) => (
-          <button key={k} className={`chip${form[k] ? ' selected' : ''}`} onClick={() => setForm({ ...form, [k]: !form[k] })}>
+          <button key={k} className={`chip${form[k] ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ [k]: !form[k] })}>
             {label}
           </button>
         ))}
-        <button className={`chip${form.perSideDefault ? ' selected' : ''}`} onClick={() => setForm({ ...form, perSideDefault: !form.perSideDefault })}>
+        <button className={`chip${form.perSideDefault ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ perSideDefault: !form.perSideDefault })}>
           per side
         </button>
         {form.tracksDistance && (
           <button
             className={`chip${form.longDistance ? ' selected' : ''}`}
-            onClick={() => setForm({ ...form, longDistance: !form.longDistance })}
+            disabled={!canEdit}
+            onClick={() => update({ longDistance: !form.longDistance })}
             title="Show distance in km/mi instead of m/yd"
           >
             long distance
@@ -138,11 +198,40 @@ function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () =>
         </ol>
       )}
       <div className="row">
-        <button className="chip" onClick={() => save.mutate()} disabled={save.isPending}>
-          {builtin ? 'Save as custom copy' : 'Save'}
-        </button>
-        <button className="ghost" onClick={onDone}>Cancel</button>
-        {save.error && <span className="error">{save.error.message}</span>}
+        {exercise ? (
+          <>
+            <button className="ghost" onClick={onDone}>Close</button>
+            <span className="dim small-text">
+              {!canEdit
+                ? 'Built-in exercise: read-only'
+                : patch.isPending
+                  ? 'Saving…'
+                  : builtin
+                    ? 'Admin: changes save automatically, for everyone'
+                    : 'Changes save automatically'}
+            </span>
+          </>
+        ) : (
+          <>
+            <button className="chip" onClick={() => create.mutate()} disabled={create.isPending || !form.name?.trim()}>Create</button>
+            <button className="ghost" onClick={onDone}>Cancel</button>
+          </>
+        )}
+        <span style={{ marginLeft: 'auto' }} />
+        {exercise && (
+          <button className="linklike" onClick={() => hide.mutate(!exercise.hidden)} title="Hidden exercises don't appear when adding exercises">
+            {exercise.hidden ? 'unhide' : 'hide'}
+          </button>
+        )}
+        {exercise && !builtin && (
+          <button
+            className="linklike"
+            onClick={() => confirm(`Delete ${exercise.name}? Past workouts that used it keep their sets.`) && remove.mutate()}
+          >
+            delete
+          </button>
+        )}
+        {err && <span className="error">{err.message}</span>}
       </div>
     </div>
   )

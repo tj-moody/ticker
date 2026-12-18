@@ -22,7 +22,7 @@ export default function Settings() {
   })
   if (!prefs) return <p className="dim">Loading…</p>
 
-  const row = (key: keyof Prefs, label: string) => (
+  const row = (key: 'units' | 'distanceUnits', label: string) => (
     <div className="row">
       <span style={{ minWidth: 80 }}>{label}</span>
       {OPTIONS[key].map(([v, text]) => (

@@ -18,6 +18,8 @@ export interface Exercise {
   tracksDistance: boolean
   perSideDefault: boolean
   longDistance: boolean
+  /** hidden from pickers and the library by you */
+  hidden: boolean
 }
 
 export interface SetValues {

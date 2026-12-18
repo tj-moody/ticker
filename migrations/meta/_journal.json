@@ -29,6 +29,20 @@
       "when": 1797573842711,
       "tag": "0003_units",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797574516580,
+      "tag": "0004_exercise_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797575269020,
+      "tag": "0005_admin",
+      "breakpoints": true
     }
   ]
 }
