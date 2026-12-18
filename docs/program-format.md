@@ -1,7 +1,7 @@
 # ticker program file format
 
 How to write a training program as JSON that ticker can import
-(Programs → **Import file** or **Paste JSON**). One file = one program: a
+(Programs → **Import files**, several at once is fine, or **Paste JSON**). One file = one program: a
 schedule plus the workouts it uses.
 
 ## Shape

@@ -50,7 +50,7 @@ migrations/            drizzle-kit output, applied by `cf d1 migrations`
 
 ## Program files
 
-Use Export / Copy JSON on a program, and Import file / Paste JSON on the Programs page. The file is `ticker.program` v2 (`src/worker/routes/transfer.ts`; guide in `docs/program-format.md`):
+Use Export / Copy JSON on a program, and Import files (pick several at once) / Paste JSON (one file, or a JSON array of them) on the Programs page. The file is `ticker.program` v2 (`src/worker/routes/transfer.ts`; guide in `docs/program-format.md`):
 - Built-in exercises are referenced as `fedb:<free-exercise-db id>`.
 - Custom exercises are embedded in full under `exercises`. On import, they're matched by name to your existing custom exercises, or created if there's no match.
 - The file carries the workouts the schedule uses; slots reference them by index in `workouts`. Importing adds them to the library as new workouts.

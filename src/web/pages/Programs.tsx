@@ -22,18 +22,35 @@ export default function Programs() {
       navigate(`/programs/${p.id}`)
     },
   })
+  // Imports one or more program files (or a pasted file, or a pasted JSON array of them) in turn.
+  // Each file is its own import: one bad file doesn't stop the rest.
+  const [imported, setImported] = useState<string | null>(null)
   const importProgram = useMutation({
-    mutationFn: (text: string) => {
-      let body: unknown
-      try { body = JSON.parse(text) } catch { throw new Error('not valid JSON') }
-      return api.post<Program>('/programs/import', body)
+    mutationFn: async (texts: { name: string; text: string }[]) => {
+      const bodies: { name: string; body: unknown }[] = []
+      for (const t of texts) {
+        let parsed: unknown
+        try { parsed = JSON.parse(t.text) } catch { throw new Error(`${t.name}: not valid JSON`) }
+        if (Array.isArray(parsed)) parsed.forEach((b, i) => bodies.push({ name: `${t.name} #${i + 1}`, body: b }))
+        else bodies.push({ name: t.name, body: parsed })
+      }
+      const done: Program[] = []
+      const failed: string[] = []
+      for (const b of bodies) {
+        try { done.push(await api.post<Program>('/programs/import', b.body)) } catch (e) { failed.push(`${b.name}: ${(e as Error).message}`) }
+      }
+      if (!done.length) throw new Error(failed.join('\n'))
+      return { done, failed }
     },
-    onSuccess: (p) => {
+    onSuccess: ({ done, failed }) => {
       setPasting(false)
       setPasted('')
       invalidate()
       qc.invalidateQueries({ queryKey: ['exercises'] })
-      navigate(`/programs/${p.id}`)
+      if (done.length === 1 && !failed.length) return navigate(`/programs/${done[0].id}`)
+      setImported(
+        `Imported ${done.map((p) => p.name).join(', ')}.` + (failed.length ? `\nNot imported:\n${failed.join('\n')}` : ''),
+      )
     },
   })
   const [pasting, setPasting] = useState(false)
@@ -53,29 +70,32 @@ export default function Programs() {
         <input placeholder="New program name" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="chip" type="submit">Create</button>
         <span style={{ marginLeft: 'auto' }} />
-        <button type="button" className="ghost" onClick={() => fileInput.current?.click()}>Import file</button>
+        <button type="button" className="ghost" onClick={() => fileInput.current?.click()}>Import files</button>
         <button type="button" className="ghost" onClick={() => setPasting(!pasting)}>Paste JSON</button>
         <input
           ref={fileInput}
           type="file"
           accept=".json,application/json"
+          multiple
           hidden
           onChange={async (e) => {
-            const f = e.target.files?.[0]
+            const files = [...(e.target.files ?? [])]
             e.target.value = ''
-            if (f) importProgram.mutate(await f.text())
+            setImported(null)
+            if (files.length) importProgram.mutate(await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() }))))
           }}
         />
       </form>
       {pasting && (
         <div className="stack" style={{ gap: 6 }}>
-          <textarea rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Paste an exported program" style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12 }} />
+          <textarea rows={8} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Paste an exported program, or a JSON array of several" style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12 }} />
           <div className="row">
-            <button className="chip" onClick={() => importProgram.mutate(pasted)} disabled={!pasted.trim()}>Import</button>
+            <button className="chip" onClick={() => { setImported(null); importProgram.mutate([{ name: 'pasted', text: pasted }]) }} disabled={!pasted.trim()}>Import</button>
           </div>
         </div>
       )}
-      {importProgram.error && <p className="error">Import failed: {importProgram.error.message}</p>}
+      {importProgram.error && <p className="error" style={{ whiteSpace: 'pre-line' }}>Import failed: {importProgram.error.message}</p>}
+      {imported && <p className="dim small-text" style={{ whiteSpace: 'pre-line', margin: 0 }}>{imported}</p>}
       {isLoading ? (
         <p className="dim">Loading…</p>
       ) : data.length === 0 ? (
