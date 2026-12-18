@@ -74,3 +74,16 @@ After that, run `npm run db:migrate:remote && npm run deploy` for each release.
 - The D1 id is defined once, in `cloudflare.config.ts`. The scripts read it from there, because `cf d1` commands take an id, not a name.
 - `cf d1 query` has no `--local` mode, so the local seed goes through the dev-only `POST /api/admin/sql` endpoint, which refuses non-localhost hosts. The remote seed uses `cf d1 query --batch`.
 - Deploys use `vite build` followed by `cf deploy --prebuilt`. A plain `cf deploy` fails: it looks for a `cf-vite` delegate binary that `@cloudflare/vite-plugin` 2.x doesn't ship yet.
+
+## Auth (Cloudflare Access)
+
+Sign-in is handled by Cloudflare Access (Google as the login method) in front of
+the deployed Worker. Every request Access lets through carries a signed JWT
+(`Cf-Access-Jwt-Assertion`); `src/worker/auth.ts` verifies it against the team's
+keys and audience tag, then maps the email to a `users` row (created on first
+sign-in). The first sign-in ever claims user 1, the pre-auth data and admin.
+
+- Configure `ACCESS_TEAM` and `ACCESS_AUD` in `cloudflare.config.ts`. With either
+  empty, the deployed API refuses every request.
+- `cf dev` skips Access and acts as user 1 (`AUTH_DEV_USER`, set only in
+  development mode).

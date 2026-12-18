@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { accessEmail, userForEmail } from './auth'
 import { getDb, type AppEnv } from './env'
 import admin from './routes/admin'
 import calendar from './routes/calendar'
@@ -13,8 +14,9 @@ const app = new Hono<AppEnv>().basePath('/api')
 
 app.use(async (c, next) => {
   c.set('db', getDb(c.env.DB))
-  // TODO(auth): replace with real session lookup. Single user for now.
-  c.set('userId', 1)
+  // local dev (`cf dev`) has no Access in front; deployed builds always verify
+  const dev = Number(c.env.AUTH_DEV_USER)
+  c.set('userId', dev > 0 ? dev : await userForEmail(c, await accessEmail(c)))
   await next()
 })
 

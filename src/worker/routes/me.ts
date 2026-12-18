@@ -7,11 +7,11 @@ import type { AppEnv } from '../env'
 // The current user's display preferences. Stored values are always kg / meters.
 const app = new Hono<AppEnv>()
 
-const prefs = { units: users.units, distanceUnits: users.distanceUnits, isAdmin: users.isAdmin }
+const prefs = { units: users.units, distanceUnits: users.distanceUnits, isAdmin: users.isAdmin, email: users.email }
 
 app.get('/', async (c) => {
   const [u] = await c.get('db').select(prefs).from(users).where(eq(users.id, c.get('userId')))
-  return c.json(u ?? { units: 'kg', distanceUnits: 'metric', isAdmin: false })
+  return c.json(u ?? { units: 'kg', distanceUnits: 'metric', isAdmin: false, email: null })
 })
 
 app.patch('/', async (c) => {

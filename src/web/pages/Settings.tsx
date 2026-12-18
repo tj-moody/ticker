@@ -42,6 +42,14 @@ export default function Settings() {
         “long distance” (runs, rows) use km / mi; others use m / yd.
       </p>
       {save.error && <span className="error">{save.error.message}</span>}
+      <h2>Account</h2>
+      <div className="row">
+        <span>{prefs.email ?? 'Local dev (no sign-in)'}</span>
+        {prefs.isAdmin && <span className="dim">· admin</span>}
+        <span style={{ marginLeft: 'auto' }} />
+        {/* Cloudflare Access's own sign-out: clears its session cookie */}
+        {prefs.email && <a href="/cdn-cgi/access/logout">Sign out</a>}
+      </div>
     </div>
   )
 }
