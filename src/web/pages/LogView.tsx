@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
+import { api, type LoggedSet, type SetValues, type LogFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ExerciseHowTo, ExerciseThumb } from '../components/ExerciseImages'
 import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
@@ -52,12 +52,12 @@ function summarize(sets: SetValues[], wu: Unit, dist: Unit) {
 const shortDate = (d: string) =>
   new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-export default function WorkoutView() {
+export default function LogView() {
   const id = Number(useParams().id)
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const key = ['workout', id]
-  const { data: w, error } = useQuery({ queryKey: key, queryFn: () => api.get<WorkoutFull>(`/workouts/${id}`) })
+  const key = ['log', id]
+  const { data: w, error } = useQuery({ queryKey: key, queryFn: () => api.get<LogFull>(`/logs/${id}`) })
   const refetch = () => qc.invalidateQueries({ queryKey: key })
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
   const now = useNow(1000)
@@ -69,13 +69,13 @@ export default function WorkoutView() {
   const send = (setId: number) => {
     clearTimeout(timers.current.get(setId))
     timers.current.delete(setId)
-    const s = qc.getQueryData<WorkoutFull>(key)?.exercises.flatMap((e) => e.sets).find((x) => x.id === setId)
-    if (s) api.patch(`/workouts/sets/${setId}`, s).catch(refetch)
+    const s = qc.getQueryData<LogFull>(key)?.exercises.flatMap((e) => e.sets).find((x) => x.id === setId)
+    if (s) api.patch(`/logs/sets/${setId}`, s).catch(refetch)
   }
 
   // Optimistic local update; typing is debounced, completing a set saves now.
   const patchSet = (setId: number, patch: Partial<LoggedSet>, immediate = false) => {
-    qc.setQueryData<WorkoutFull>(key, (old) =>
+    qc.setQueryData<LogFull>(key, (old) =>
       old && {
         ...old,
         exercises: old.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) })),
@@ -98,25 +98,25 @@ export default function WorkoutView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  const addSet = useMutation({ mutationFn: (weId: number) => api.post(`/workouts/exercises/${weId}/sets`), onSuccess: refetch })
-  const delSet = useMutation({ mutationFn: (setId: number) => api.del(`/workouts/sets/${setId}`), onSuccess: refetch })
-  const addExercise = useMutation({ mutationFn: (exerciseId: number) => api.post(`/workouts/${id}/exercises`, { exerciseId }), onSuccess: refetch })
-  const delExercise = useMutation({ mutationFn: (weId: number) => api.del(`/workouts/exercises/${weId}`), onSuccess: refetch })
+  const addSet = useMutation({ mutationFn: (weId: number) => api.post(`/logs/exercises/${weId}/sets`), onSuccess: refetch })
+  const delSet = useMutation({ mutationFn: (setId: number) => api.del(`/logs/sets/${setId}`), onSuccess: refetch })
+  const addExercise = useMutation({ mutationFn: (exerciseId: number) => api.post(`/logs/${id}/exercises`, { exerciseId }), onSuccess: refetch })
+  const delExercise = useMutation({ mutationFn: (weId: number) => api.del(`/logs/exercises/${weId}`), onSuccess: refetch })
   const finish = useMutation({
     mutationFn: (finished: boolean) => {
       if (finished) stopRest()
-      return api.patch(`/workouts/${id}`, { finished })
+      return api.patch(`/logs/${id}`, { finished })
     },
     onSuccess: () => {
       refetch()
-      qc.invalidateQueries({ queryKey: ['workouts'] })
+      qc.invalidateQueries({ queryKey: ['logs'] })
       qc.invalidateQueries({ queryKey: ['calendar'] })
     },
   })
   const remove = useMutation({
-    mutationFn: () => api.del(`/workouts/${id}`),
+    mutationFn: () => api.del(`/logs/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['workouts'] })
+      qc.invalidateQueries({ queryKey: ['logs'] })
       qc.invalidateQueries({ queryKey: ['calendar'] })
       navigate('/log')
     },
@@ -134,7 +134,8 @@ export default function WorkoutView() {
   return (
     <section className="stack workout">
       <div className="row">
-        <h2 style={{ margin: 0 }}>{shortDate(w.date)}</h2>
+        <h2 style={{ margin: 0 }}>{w.workoutName ?? 'Freestyle'}</h2>
+        <span className="dim">{shortDate(w.date)}</span>
         <span className="dim">
           {doneCount}/{all.length} sets{duration != null && ` · ${fmtDuration(duration)}`}
         </span>
@@ -212,7 +213,7 @@ export default function WorkoutView() {
       <ExercisePicker onPick={(e) => addExercise.mutate(e.id)} />
 
       <div className="row" style={{ marginTop: '1rem' }}>
-        <button className="ghost" onClick={() => confirm('Delete this workout?') && remove.mutate()}>Delete workout</button>
+        <button className="ghost" onClick={() => confirm('Delete this log? Its sets are lost.') && remove.mutate()}>Delete log</button>
       </div>
       {!w.finishedAt && <RestTimer />}
     </section>

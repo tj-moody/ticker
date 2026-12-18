@@ -37,7 +37,8 @@ export interface PlannedSet extends SetValues {
   restSec: number | null
 }
 
-export interface DayExercise {
+/** One exercise in a workout's plan. */
+export interface WorkoutItem {
   id: number
   exerciseId: number
   position: number
@@ -46,13 +47,25 @@ export interface DayExercise {
   sets: PlannedSet[]
 }
 
-export interface ProgramDay {
+type ProgramRef = { id: number; name: string; active: boolean }
+
+/** A reusable workout ("Upper A") from the library; programs schedule it. */
+export interface Workout {
   id: number
-  programId: number
   name: string
-  position: number
   notes: string | null
-  exercises: DayExercise[]
+  exercises: WorkoutItem[]
+  /** programs whose schedule uses it */
+  programs: ProgramRef[]
+}
+
+/** GET /workouts rows */
+export interface WorkoutListItem {
+  id: number
+  name: string
+  notes: string | null
+  exerciseCount: number
+  programs: ProgramRef[]
 }
 
 export interface Program {
@@ -62,12 +75,14 @@ export interface Program {
   copiedFromId: number | null
   scheduleKind: 'weekly' | 'cycle'
   scheduleAnchor: string | null
-  active?: boolean
+  active: boolean
 }
 
 export interface ProgramFull extends Program {
-  days: ProgramDay[]
-  slots: { id: number; position: number; programDayId: number | null }[]
+  /** one workout (or rest) per position */
+  slots: { id: number; position: number; workoutId: number | null }[]
+  /** the workouts the schedule uses */
+  workouts: { id: number; name: string }[]
 }
 
 export interface LoggedSet extends SetValues {
@@ -76,24 +91,27 @@ export interface LoggedSet extends SetValues {
   completed: boolean
 }
 
-export interface Workout {
+/** One time a workout was done (or a freestyle session). */
+export interface Log {
   id: number
   date: string
-  programDayId: number | null
+  workoutId: number | null
+  programId: number | null
   startedAt: string | null
   finishedAt: string | null
   notes: string | null
 }
 
-/** GET /workouts rows: a workout plus list-summary fields */
-export interface WorkoutSummary extends Workout {
-  dayName: string | null
+/** GET /logs rows: a log plus list-summary fields */
+export interface LogSummary extends Log {
+  workoutName: string | null
   setsDone: number
   setsTotal: number
   exerciseCount: number
 }
 
-export interface WorkoutFull extends Workout {
+export interface LogFull extends Log {
+  workoutName: string | null
   exercises: {
     id: number
     exerciseId: number
@@ -101,25 +119,31 @@ export interface WorkoutFull extends Workout {
     notes: string | null
     exercise: Exercise
     sets: LoggedSet[]
-    /** most recent earlier session of this exercise (completed sets) */
+    /** most recent earlier log of this exercise (completed sets) */
     previous: { date: string; sets: SetValues[] } | null
   }[]
 }
 
+/** What one active program has on a date. workoutId null = rest (only listed when changed). */
+export interface ScheduledEntry {
+  programId: number
+  workoutId: number | null
+  overridden: boolean
+  pausedAt: boolean
+}
+
 export interface CalendarData {
-  scheduled: { date: string; programDayIds: number[]; overridden: boolean; pausedAt: boolean }[]
-  workouts: Workout[]
-  days: Record<string, string>
-  activeProgram: {
-    id: number
-    name: string
-    scheduleKind: 'weekly' | 'cycle'
-    days: { id: number; name: string }[]
-  } | null
+  /** date -> one entry per active program with a workout (or a change) that day */
+  scheduled: Record<string, ScheduledEntry[]>
+  logs: Log[]
+  /** workout id -> name */
+  workouts: Record<string, string>
+  /** active programs */
+  programs: { id: number; name: string; scheduleKind: 'weekly' | 'cycle'; workoutIds: number[] }[]
 }
 
 export interface HistoryRow extends SetValues {
-  workoutId: number
+  logId: number
   date: string
   position: number
 }

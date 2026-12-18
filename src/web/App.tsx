@@ -7,7 +7,8 @@ import ProgramDetail from './pages/ProgramDetail'
 import Programs from './pages/Programs'
 import Progress from './pages/Progress'
 import Settings from './pages/Settings'
-import WorkoutView from './pages/WorkoutView'
+import LogView from './pages/LogView'
+import WorkoutDetail from './pages/WorkoutDetail'
 
 const tabs = [
   ['/log', 'Log'],
@@ -21,7 +22,7 @@ export default function App() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const active = (to: string) =>
-    pathname.startsWith(to) || (to === '/log' && pathname.startsWith('/workouts'))
+    pathname.startsWith(to) || (to === '/log' && pathname.startsWith('/logs/')) || (to === '/programs' && pathname.startsWith('/workouts/'))
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
   return (
     <>
@@ -53,7 +54,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/log" replace />} />
         <Route path="/log" element={<Log />} />
-        <Route path="/workouts/:id" element={<WorkoutView />} />
+        <Route path="/logs/:id" element={<LogView />} />
+        <Route path="/workouts/:id" element={<WorkoutDetail />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/programs" element={<Programs />} />
         <Route path="/programs/:id" element={<ProgramDetail />} />

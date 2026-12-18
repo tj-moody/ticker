@@ -1,15 +1,11 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import {
-  dayExercises,
-  plannedSets,
-  programDays,
-  programs,
-  scheduleSlots,
-  users,
-} from '../db/schema'
+import { programs, schedulePauses, scheduleSlots, workouts } from '../db/schema'
 import { intParam, type AppEnv, type Ctx } from '../env'
+
+// Programs are schedules of workouts from the library. Any number can be
+// active at once; the calendar and Log page show all of them.
 
 const app = new Hono<AppEnv>()
 
@@ -23,54 +19,26 @@ async function ownProgram(c: Ctx, id: number) {
   return p
 }
 
-async function ownDay(c: Ctx, dayId: number) {
-  const [row] = await c
-    .get('db')
-    .select({ day: programDays })
-    .from(programDays)
-    .innerJoin(programs, eq(programDays.programId, programs.id))
-    .where(and(eq(programDays.id, dayId), eq(programs.userId, c.get('userId'))))
-  if (!row) throw new HTTPException(404, { message: 'day not found' })
-  return row.day
-}
-
-/** Full program tree: days -> exercises -> planned sets, plus schedule slots. */
+/** Program with its schedule slots and the workouts they use ({id, name}). */
 export async function loadProgram(c: Ctx, id: number) {
   const db = c.get('db')
   const program = await ownProgram(c, id)
-  const days = await db.select().from(programDays).where(eq(programDays.programId, id)).orderBy(asc(programDays.position))
-  const dayIds = days.map((d) => d.id)
-  const des = dayIds.length
-    ? await db.select().from(dayExercises).where(inArray(dayExercises.programDayId, dayIds)).orderBy(asc(dayExercises.position))
-    : []
-  const deIds = des.map((d) => d.id)
-  const sets = deIds.length
-    ? await db.select().from(plannedSets).where(inArray(plannedSets.dayExerciseId, deIds)).orderBy(asc(plannedSets.position))
-    : []
   const slots = await db.select().from(scheduleSlots).where(eq(scheduleSlots.programId, id)).orderBy(asc(scheduleSlots.position))
-  return {
-    ...program,
-    slots,
-    days: days.map((d) => ({
-      ...d,
-      exercises: des
-        .filter((e) => e.programDayId === d.id)
-        .map((e) => ({ ...e, sets: sets.filter((s) => s.dayExerciseId === e.id) })),
-    })),
-  }
+  const ids = [...new Set(slots.flatMap((s) => (s.workoutId == null ? [] : [s.workoutId])))]
+  const used = ids.length
+    ? await db.select({ id: workouts.id, name: workouts.name }).from(workouts).where(inArray(workouts.id, ids))
+    : []
+  return { ...program, slots, workouts: used }
 }
 
-// ── programs ────────────────────────────────────────────────────────────
-
 app.get('/programs', async (c) => {
-  const db = c.get('db')
-  const rows = await db
+  const rows = await c
+    .get('db')
     .select()
     .from(programs)
     .where(and(eq(programs.userId, c.get('userId')), eq(programs.archived, false)))
     .orderBy(asc(programs.name))
-  const [u] = await db.select({ active: users.activeProgramId }).from(users).where(eq(users.id, c.get('userId')))
-  return c.json(rows.map((p) => ({ ...p, active: p.id === u?.active })))
+  return c.json(rows)
 })
 
 app.get('/programs/:id', async (c) => c.json(await loadProgram(c, intParam(c, 'id'))))
@@ -101,7 +69,7 @@ app.patch('/programs/:id', async (c) => {
   const [row] = await c
     .get('db')
     .update(programs)
-    .set({ name: b.name, description: b.description, scheduleKind: b.scheduleKind, scheduleAnchor: b.scheduleAnchor })
+    .set({ name: b.name?.trim() || undefined, description: b.description })
     .where(eq(programs.id, id))
     .returning()
   return c.json(row)
@@ -110,18 +78,20 @@ app.patch('/programs/:id', async (c) => {
 app.delete('/programs/:id', async (c) => {
   const id = intParam(c, 'id')
   await ownProgram(c, id)
-  await c.get('db').update(programs).set({ archived: true }).where(eq(programs.id, id))
+  await c.get('db').update(programs).set({ archived: true, active: false }).where(eq(programs.id, id))
   return c.body(null, 204)
 })
 
-app.post('/programs/:id/activate', async (c) => {
+// Turn a program on or off. Several can be active at once.
+app.put('/programs/:id/active', async (c) => {
   const id = intParam(c, 'id')
   await ownProgram(c, id)
-  await c.get('db').update(users).set({ activeProgramId: id }).where(eq(users.id, c.get('userId')))
-  return c.json({ ok: true })
+  const { active } = await c.req.json<{ active: boolean }>()
+  await c.get('db').update(programs).set({ active: !!active }).where(eq(programs.id, id))
+  return c.json({ active: !!active })
 })
 
-// Deep copy: program, days, exercises, planned sets, schedule.
+// Copy the program and its schedule. Workouts are shared, not duplicated.
 app.post('/programs/:id/copy', async (c) => {
   const db = c.get('db')
   const src = await loadProgram(c, intParam(c, 'id'))
@@ -137,113 +107,47 @@ app.post('/programs/:id/copy', async (c) => {
       scheduleAnchor: src.scheduleAnchor,
     })
     .returning()
-  const dayMap = new Map<number, number>()
-  for (const d of src.days) {
-    const [nd] = await db
-      .insert(programDays)
-      .values({ programId: p.id, name: d.name, position: d.position, notes: d.notes })
-      .returning()
-    dayMap.set(d.id, nd.id)
-    for (const e of d.exercises) {
-      const [ne] = await db
-        .insert(dayExercises)
-        .values({ programDayId: nd.id, exerciseId: e.exerciseId, position: e.position, supersetGroup: e.supersetGroup, notes: e.notes })
-        .returning()
-      if (e.sets.length)
-        await db.insert(plannedSets).values(e.sets.map(({ id: _i, dayExerciseId: _d, ...s }) => ({ ...s, dayExerciseId: ne.id })))
-    }
-  }
   if (src.slots.length)
-    await db.insert(scheduleSlots).values(
-      src.slots.map((s) => ({
-        programId: p.id,
-        position: s.position,
-        programDayId: s.programDayId == null ? null : dayMap.get(s.programDayId) ?? null,
-      })),
-    )
+    await db.insert(scheduleSlots).values(src.slots.map((s) => ({ programId: p.id, position: s.position, workoutId: s.workoutId })))
+  const pauses = await db.select().from(schedulePauses).where(eq(schedulePauses.programId, src.id))
+  if (pauses.length) await db.insert(schedulePauses).values(pauses.map((x) => ({ programId: p.id, date: x.date, days: x.days })))
   return c.json(await loadProgram(c, p.id), 201)
 })
 
-// Replace the whole schedule. weekly: position = weekday 0-6; cycle: 0..N-1.
+// Replace the schedule. weekly: position = weekday 0-6; cycle: 0..N-1. One workout (or rest) per position.
 app.put('/programs/:id/schedule', async (c) => {
   const db = c.get('db')
   const id = intParam(c, 'id')
-  const program = await loadProgram(c, id)
+  await ownProgram(c, id)
   const b = await c.req.json<{
     kind: 'weekly' | 'cycle'
     anchor?: string | null
-    slots: { position: number; programDayId: number | null }[]
+    slots: { position: number; workoutId: number | null }[]
   }>()
-  const validDays = new Set(program.days.map((d) => d.id))
+  const ids = [...new Set(b.slots.flatMap((s) => (s.workoutId == null ? [] : [s.workoutId])))]
+  const mine = ids.length
+    ? await db
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(and(inArray(workouts.id, ids), eq(workouts.userId, c.get('userId'))))
+    : []
+  if (mine.length !== ids.length) throw new HTTPException(400, { message: 'schedule uses a workout that is not yours' })
+  const seen = new Set<number>()
   for (const s of b.slots) {
-    if (s.programDayId != null && !validDays.has(s.programDayId))
-      throw new HTTPException(400, { message: `day ${s.programDayId} not in program` })
+    if (seen.has(s.position)) throw new HTTPException(400, { message: `two workouts at position ${s.position}` })
+    seen.add(s.position)
     if (b.kind === 'weekly' && (s.position < 0 || s.position > 6))
       throw new HTTPException(400, { message: 'weekly positions must be 0-6' })
   }
   if (b.kind === 'cycle' && !b.anchor) throw new HTTPException(400, { message: 'cycle needs an anchor date' })
   await db.batch([
-    db.update(programs).set({ scheduleKind: b.kind, scheduleAnchor: b.anchor ?? null }).where(eq(programs.id, id)),
+    db.update(programs).set({ scheduleKind: b.kind, scheduleAnchor: b.kind === 'cycle' ? b.anchor : null }).where(eq(programs.id, id)),
     db.delete(scheduleSlots).where(eq(scheduleSlots.programId, id)),
     ...(b.slots.length
-      ? [db.insert(scheduleSlots).values(b.slots.map((s) => ({ programId: id, position: s.position, programDayId: s.programDayId })))]
+      ? [db.insert(scheduleSlots).values(b.slots.map((s) => ({ programId: id, position: s.position, workoutId: s.workoutId })))]
       : []),
   ])
   return c.json(await loadProgram(c, id))
-})
-
-// ── days ────────────────────────────────────────────────────────────────
-
-app.post('/programs/:id/days', async (c) => {
-  const id = intParam(c, 'id')
-  const program = await loadProgram(c, id)
-  const b = await c.req.json<{ name: string; notes?: string }>()
-  if (!b.name?.trim()) throw new HTTPException(400, { message: 'name required' })
-  const [row] = await c
-    .get('db')
-    .insert(programDays)
-    .values({ programId: id, name: b.name.trim(), notes: b.notes, position: program.days.length })
-    .returning()
-  return c.json(row, 201)
-})
-
-app.patch('/days/:id', async (c) => {
-  const day = await ownDay(c, intParam(c, 'id'))
-  const b = await c.req.json<{ name?: string; notes?: string; position?: number }>()
-  const [row] = await c.get('db').update(programDays).set(b).where(eq(programDays.id, day.id)).returning()
-  return c.json(row)
-})
-
-app.delete('/days/:id', async (c) => {
-  const day = await ownDay(c, intParam(c, 'id'))
-  await c.get('db').delete(programDays).where(eq(programDays.id, day.id))
-  return c.body(null, 204)
-})
-
-// Planned sets never carry weight: it varies session to session and is
-// pre-filled from the last logged session instead (see POST /workouts).
-type DayContents = {
-  exerciseId: number
-  notes?: string | null
-  supersetGroup?: number | null
-  sets: Omit<typeof plannedSets.$inferInsert, 'id' | 'dayExerciseId' | 'position'>[]
-}[]
-
-// Replace a day's exercises + planned sets in one go (what the editor saves).
-app.put('/days/:id/exercises', async (c) => {
-  const db = c.get('db')
-  const day = await ownDay(c, intParam(c, 'id'))
-  const items = await c.req.json<DayContents>()
-  await db.delete(dayExercises).where(eq(dayExercises.programDayId, day.id))
-  for (const [i, item] of items.entries()) {
-    const [de] = await db
-      .insert(dayExercises)
-      .values({ programDayId: day.id, exerciseId: item.exerciseId, position: i, notes: item.notes, supersetGroup: item.supersetGroup })
-      .returning()
-    if (item.sets.length)
-      await db.insert(plannedSets).values(item.sets.map((s, j) => ({ ...s, weight: null, position: j, dayExerciseId: de.id })))
-  }
-  return c.json(await loadProgram(c, day.programId))
 })
 
 export default app

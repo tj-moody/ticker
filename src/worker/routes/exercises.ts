@@ -1,7 +1,7 @@
 import { and, asc, countDistinct, desc, eq, isNull, max, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { dayExercises, exerciseSettings, exercises, programDays, programs, users, loggedSets, workoutExercises, workouts } from '../db/schema'
+import { exerciseSettings, exercises, logExercises, logs, loggedSets, users, workoutExercises, workouts } from '../db/schema'
 import { withSettings } from '../exerciseSettings'
 import { intParam, type AppEnv } from '../env'
 
@@ -39,16 +39,16 @@ app.get('/logged', async (c) => {
   const rows = await c
     .get('db')
     .select({
-      id: workoutExercises.exerciseId,
-      lastDate: max(workouts.date),
-      sessions: countDistinct(workouts.id),
+      id: logExercises.exerciseId,
+      lastDate: max(logs.date),
+      sessions: countDistinct(logs.id),
     })
     .from(loggedSets)
-    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
-    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
-    .where(and(eq(workouts.userId, c.get('userId')), eq(loggedSets.completed, true)))
-    .groupBy(workoutExercises.exerciseId)
-    .orderBy(desc(max(workouts.date)))
+    .innerJoin(logExercises, eq(loggedSets.logExerciseId, logExercises.id))
+    .innerJoin(logs, eq(logExercises.logId, logs.id))
+    .where(and(eq(logs.userId, c.get('userId')), eq(loggedSets.completed, true)))
+    .groupBy(logExercises.exerciseId)
+    .orderBy(desc(max(logs.date)))
   return c.json(rows)
 })
 
@@ -117,13 +117,12 @@ app.post('/:id/fork', async (c) => {
 app.delete('/:id', async (c) => {
   const db = c.get('db')
   const id = intParam(c, 'id')
-  // a plan can't show a deleted exercise, so it has to come out of programs first
+  // a plan can't show a deleted exercise, so it has to come out of workouts first
   const usedIn = await db
-    .selectDistinct({ name: programs.name })
-    .from(dayExercises)
-    .innerJoin(programDays, eq(dayExercises.programDayId, programDays.id))
-    .innerJoin(programs, eq(programDays.programId, programs.id))
-    .where(and(eq(dayExercises.exerciseId, id), eq(programs.userId, c.get('userId')), eq(programs.archived, false)))
+    .selectDistinct({ name: workouts.name })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(eq(workoutExercises.exerciseId, id), eq(workouts.userId, c.get('userId')), eq(workouts.archived, false)))
   if (usedIn.length)
     throw new HTTPException(409, { message: `Still used in ${usedIn.map((p) => p.name).join(', ')}; remove it there first` })
   // soft delete: logs may still reference it
@@ -140,8 +139,8 @@ app.get('/:id/history', async (c) => {
   const rows = await c
     .get('db')
     .select({
-      workoutId: workouts.id,
-      date: workouts.date,
+      logId: logs.id,
+      date: logs.date,
       position: loggedSets.position,
       reps: loggedSets.reps,
       weight: loggedSets.weight,
@@ -151,16 +150,16 @@ app.get('/:id/history', async (c) => {
       rpe: loggedSets.rpe,
     })
     .from(loggedSets)
-    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
-    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(logExercises, eq(loggedSets.logExerciseId, logExercises.id))
+    .innerJoin(logs, eq(logExercises.logId, logs.id))
     .where(
       and(
-        eq(workoutExercises.exerciseId, intParam(c, 'id')),
-        eq(workouts.userId, c.get('userId')),
+        eq(logExercises.exerciseId, intParam(c, 'id')),
+        eq(logs.userId, c.get('userId')),
         eq(loggedSets.completed, true),
       ),
     )
-    .orderBy(desc(workouts.date), asc(workoutExercises.position), asc(loggedSets.position))
+    .orderBy(desc(logs.date), asc(logExercises.position), asc(loggedSets.position))
   return c.json(rows)
 })
 

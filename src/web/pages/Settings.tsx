@@ -68,7 +68,8 @@ export default function Settings() {
   )
 }
 
-type BackupSummary = { exportedAt: string; programs: unknown[]; workouts: unknown[]; exercises: unknown[] }
+// v2 has `logs`; v1 files kept logged sessions under `workouts`
+type BackupSummary = { exportedAt: string; version: number; programs: unknown[]; workouts: unknown[]; logs?: unknown[]; exercises: unknown[] }
 
 async function downloadBackup(prefix = 'ticker-backup') {
   const data = await api.get<{ exportedAt: string }>('/backup/export')
@@ -97,17 +98,17 @@ function Backup() {
       const when = new Date(data.exportedAt).toLocaleString()
       const ok = confirm(
         `Restore the backup from ${when}?\n\n` +
-          `${data.programs.length} programs, ${data.workouts.length} workouts, ${data.exercises.length} custom exercises.\n\n` +
+          `${data.programs.length} programs, ${data.version >= 2 ? `${data.workouts.length} workouts, ${data.logs?.length ?? 0} logs` : `${data.workouts.length} logs`}, ${data.exercises.length} custom exercises.\n\n` +
           `This REPLACES everything in your account. A backup of your current data downloads first, so you can undo.`,
       )
       if (!ok) return null
       await downloadBackup('ticker-before-restore')
-      return api.post<{ programs: number; workouts: number }>('/backup/import', data)
+      return api.post<{ programs: number; workouts: number; logs: number }>('/backup/import', data)
     },
     onSuccess: (r) => {
       if (!r) return
       qc.invalidateQueries() // everything changed
-      setMsg(`Restored ${r.programs} programs and ${r.workouts} workouts.`)
+      setMsg(`Restored ${r.programs} programs, ${r.workouts} workouts and ${r.logs} logs.`)
     },
     onSettled: () => {
       if (input.current) input.current.value = ''

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { api, type Exercise, type WorkoutFull } from '../api'
+import { api, type Exercise, type LogFull } from '../api'
 import { usePrefs } from '../units'
 import { ExerciseHowTo } from '../components/ExerciseImages'
 
@@ -132,7 +132,7 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['exercises'] })
-    qc.invalidateQueries({ queryKey: ['workout'] }) // open workouts show the exercise too
+    qc.invalidateQueries({ queryKey: ['log'] }) // open logs show the exercise too
   }
   const done = () => {
     refresh()
@@ -142,9 +142,9 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
   const applyLocally = (p: Partial<Exercise>) => {
     const id = exercise!.id
     void qc.cancelQueries({ queryKey: ['exercises'] })
-    void qc.cancelQueries({ queryKey: ['workout'] })
+    void qc.cancelQueries({ queryKey: ['log'] })
     qc.setQueryData<Exercise[]>(['exercises'], (list) => list?.map((e) => (e.id === id ? { ...e, ...p } : e)))
-    qc.setQueriesData<WorkoutFull>({ queryKey: ['workout'] }, (w) =>
+    qc.setQueriesData<LogFull>({ queryKey: ['log'] }, (w) =>
       w?.exercises
         ? { ...w, exercises: w.exercises.map((we) => (we.exercise.id === id ? { ...we, exercise: { ...we.exercise, ...p } } : we)) }
         : w,

@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { addDays, parseDate } from '../../shared/schedule'
-import { api, today, type CalendarData, type WorkoutFull, type WorkoutSummary } from '../api'
-import { WorkoutList } from '../components/WorkoutList'
+import { api, today, type CalendarData, type LogSummary, type ScheduledEntry, type WorkoutListItem } from '../api'
+import { LogList } from '../components/LogList'
 import { AddWorkoutMenu, PlayButton } from '../components/PlayButton'
+import { decodePick, encodePick, startChoices, useStartLog } from '../startLog'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const longDate = (d: string) =>
@@ -40,22 +41,25 @@ export default function Calendar() {
         <strong style={{ minWidth: '9em', textAlign: 'center' }}>{label}</strong>
         <button className="ghost" onClick={() => shift(1)}>→</button>
         <button className="ghost" onClick={() => { setMonth(now.slice(0, 7)); setSelected(now) }}>Today</button>
-        {data?.activeProgram && <span className="dim small-text" style={{ marginLeft: 'auto' }}>{data.activeProgram.name}</span>}
+        {data && data.programs.length > 0 && (
+          <span className="dim small-text" style={{ marginLeft: 'auto' }}>{data.programs.map((p) => p.name).join(' · ')}</span>
+        )}
       </div>
       <div className="cal">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="head">{d}</div>)}
         {cells.map((d) => {
-          const logged = data?.workouts.filter((w) => w.date === d) ?? []
-          const sched = data?.scheduled.find((s) => s.date === d)
+          const logged = data?.logs.filter((w) => w.date === d) ?? []
+          const entries = data?.scheduled[d] ?? []
           // plans only from today on: past days show what actually happened
-          const planned = d >= now ? sched?.programDayIds ?? [] : []
+          const planned = d >= now ? entries.filter((e) => e.workoutId != null) : []
+          const changed = d >= now && entries.some((e) => e.overridden || e.pausedAt)
           const cls = [
             'day',
             d.slice(0, 7) !== month && 'out',
             d === now && 'today',
             logged.some((w) => w.finishedAt) && 'has-done',
             d === selected && 'selected',
-            d >= now && (sched?.overridden || sched?.pausedAt) && 'changed',
+            changed && 'changed',
           ]
             .filter(Boolean)
             .join(' ')
@@ -69,14 +73,17 @@ export default function Calendar() {
                   style={{ display: 'block', color: 'var(--text)', textAlign: 'left' }}
                   onClick={(e) => {
                     e.stopPropagation()
-                    navigate(`/workouts/${w.id}`)
+                    navigate(`/logs/${w.id}`)
                   }}
                 >
-                  {w.finishedAt ? '✓' : '…'} {w.programDayId != null ? data?.days[w.programDayId] ?? 'Workout' : 'Workout'}
+                  {w.finishedAt ? '✓' : '…'} {w.workoutId != null ? (data?.workouts[w.workoutId] ?? 'Workout') : 'Workout'}
                 </button>
               ))}
-              {logged.length === 0 && planned.map((id) => <div key={id} className="planned">{data?.days[id]}</div>)}
-              {logged.length === 0 && d >= now && (sched?.overridden || sched?.pausedAt) && planned.length === 0 && <div className="planned">rest</div>}
+              {/* still-to-do planned workouts; ones already logged that day are shown above */}
+              {planned
+                .filter((e) => !logged.some((l) => l.workoutId === e.workoutId))
+                .map((e) => <div key={e.programId} className="planned">{data?.workouts[e.workoutId!]}</div>)}
+              {logged.length === 0 && changed && planned.length === 0 && <div className="planned">rest</div>}
             </div>
           )
         })}
@@ -88,134 +95,181 @@ export default function Calendar() {
 
 function DayPanel({ date, data }: { date: string; data: CalendarData }) {
   const qc = useQueryClient()
-  const navigate = useNavigate()
   const now = today()
   const future = date >= now
-  const sched = data.scheduled.find((s) => s.date === date)
-  const planned = future ? sched?.programDayIds ?? [] : []
-  const logged = data.workouts.filter((w) => w.date === date)
-  const program = data.activeProgram
-  const [moveTo, setMoveTo] = useState(addDays(date, 1))
+  const entries = data.scheduled[date] ?? []
+  const planned = future ? entries.filter((e) => e.workoutId != null) : []
+  const logged = data.logs.filter((w) => w.date === date)
+  const changed = future && entries.some((e) => e.overridden || e.pausedAt)
   // follows the schedule (including edits made here) unless you pick another workout from the ▾
   const [picked, setPicked] = useState<string | null>(null)
-  const scheduledDay = sched?.programDayIds[0]
-  const logDay = picked ?? (scheduledDay != null ? String(scheduledDay) : '')
+  const todo = planned.filter((e) => !logged.some((l) => l.workoutId === e.workoutId))
+  const pick = picked ?? (todo[0] ? encodePick({ workoutId: todo[0].workoutId, programId: todo[0].programId }) : '')
 
   const refresh = () => {
     setPicked(null) // a schedule edit wins over an earlier pick
     qc.invalidateQueries({ queryKey: ['calendar'] })
-    qc.invalidateQueries({ queryKey: ['workouts'] })
+    qc.invalidateQueries({ queryKey: ['logs'] })
   }
-  const change = useMutation({
-    mutationFn: (programDayId: number | null) => api.put(`/calendar/overrides/${date}`, { programDayId }),
-    onSuccess: refresh,
-  })
-  const reset = useMutation({ mutationFn: () => api.del(`/calendar/overrides/${date}`), onSuccess: refresh })
-  const move = useMutation({ mutationFn: () => api.post('/calendar/move', { from: date, to: moveTo }), onSuccess: refresh })
-  const push = useMutation({ mutationFn: () => api.post('/calendar/push', { from: date }), onSuccess: refresh })
-  const unpush = useMutation({ mutationFn: () => api.del(`/calendar/push/${date}`), onSuccess: refresh })
-  const start = useMutation({
-    mutationFn: (programDayId: number | null) => api.post<WorkoutFull>('/workouts', { date, programDayId }),
-    onSuccess: (w) => {
-      refresh()
-      navigate(`/workouts/${w.id}`)
-    },
-  })
-  const err = [change, reset, move, push, unpush, start].find((m) => m.error)?.error
-
-  const plannedName = planned.length ? planned.map((id) => data.days[id]).join(' + ') : 'Rest'
+  const start = useStartLog(date, refresh)
+  const { data: library = [] } = useQuery({ queryKey: ['workouts'], queryFn: () => api.get<WorkoutListItem[]>('/workouts') })
   const { data: summaries = [] } = useQuery({
-    queryKey: ['workouts', date],
-    queryFn: () => api.get<WorkoutSummary[]>(`/workouts?from=${date}&to=${date}`),
+    queryKey: ['logs', date],
+    queryFn: () => api.get<LogSummary[]>(`/logs?from=${date}&to=${date}`),
     enabled: logged.length > 0,
   })
-  const choices = [...(program?.days.map((d) => ({ value: String(d.id), label: d.name })) ?? []), { value: '', label: 'Empty workout' }]
-  const logName = logDay ? (program?.days.find((d) => String(d.id) === logDay)?.name ?? 'workout') : 'Empty workout'
-  const [moving, setMoving] = useState(false)
+  const choices = startChoices(date, data, library)
+  const pickName = choices.find((c) => c.value === pick)?.label ?? 'workout'
 
   return (
     <div className="card day-panel">
       <div className="row day-panel-head">
         <strong>{longDate(date)}</strong>
-        {future && (sched?.overridden || sched?.pausedAt) && <span className="dim small-text">changed</span>}
+        {changed && <span className="dim small-text">changed</span>}
       </div>
 
-      {logged.length > 0 && <WorkoutList rows={summaries} showDate={false} />}
+      {logged.length > 0 && <LogList rows={summaries} showDate={false} />}
 
       {/* start today / log a past day */}
       {date <= now && (
         <div className="row day-panel-section">
-          {date === now && logged.length === 0 && scheduledDay != null ? (
-            // today's planned workout, not started yet: the big ▶
+          {date === now && todo.length > 0 ? (
+            // a planned workout for today, not started yet: the big ▶
             <PlayButton
               verb="Start"
-              name={logName}
-              onStart={() => start.mutate(logDay ? Number(logDay) : null)}
+              name={pickName}
+              onStart={() => start.mutate(decodePick(pick))}
               disabled={start.isPending}
               choices={choices}
-              value={logDay}
+              value={pick}
               onChoose={setPicked}
             />
           ) : (
             <AddWorkoutMenu
               label={date === now ? (logged.length ? 'Another workout' : 'Start a workout') : 'Log a workout'}
               choices={choices}
-              onPick={(v) => start.mutate(v ? Number(v) : null)}
+              onPick={(v) => start.mutate(decodePick(v))}
               disabled={start.isPending}
             />
           )}
         </div>
       )}
 
-      {/* schedule edits: today and later */}
-      {future && program && (
-        <div className="day-panel-section stack" style={{ gap: 8 }}>
+      {/* schedule edits, one row per active program: today and later */}
+      {future && data.programs.length > 0 && (
+        <div className="day-panel-section stack" style={{ gap: 10 }}>
           <span className="eyebrow">Schedule</span>
-          <div className="row">
-            <label className="tool-select" title="Do a different workout (or rest) on this day only">
-              <span className="dim">Change to</span>
-              <select
-                value={planned.length ? String(planned[0]) : ''}
-                onChange={(e) => change.mutate(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">Rest</option>
-                {program.days.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
-              <span className="caret" aria-hidden>▾</span>
-            </label>
-            {planned.length > 0 && (
-              <button className={`chip small${moving ? ' selected' : ''}`} onClick={() => setMoving(!moving)} title="Do this workout on another day instead; this day becomes rest">
-                Move…
-              </button>
-            )}
-            {program.scheduleKind === 'cycle' && (
-              <button className="chip small" onClick={() => push.mutate()} disabled={push.isPending} title="Insert a rest day here; everything after shifts one day later">
-                Push back a day
-              </button>
-            )}
-          </div>
-          {moving && planned.length > 0 && (
-            <div className="row inset">
-              <span className="dim small-text">Move {plannedName} to</span>
-              <input type="date" value={moveTo} min={now} onChange={(e) => setMoveTo(e.target.value)} />
-              <button className="chip small primary" onClick={() => move.mutate(undefined, { onSuccess: () => setMoving(false) })} disabled={!moveTo || move.isPending}>
-                Move
-              </button>
-              <button className="linklike dim small-text" onClick={() => setMoving(false)}>cancel</button>
-            </div>
-          )}
-          {(sched?.overridden || sched?.pausedAt) && (
-            <div className="row dim small-text">
-              {sched?.overridden && <span>Changed for this day only.</span>}
-              {sched?.overridden && <button className="linklike small-text" onClick={() => reset.mutate()}>Reset to schedule</button>}
-              {sched?.pausedAt && <span>Cycle pushed back from here.</span>}
-              {sched?.pausedAt && <button className="linklike small-text" onClick={() => unpush.mutate()}>Undo push</button>}
-            </div>
-          )}
+          {data.programs.map((p) => (
+            <ProgramDay
+              key={p.id}
+              date={date}
+              data={data}
+              program={p}
+              entry={entries.find((e) => e.programId === p.id) ?? { programId: p.id, workoutId: null, overridden: false, pausedAt: false }}
+              library={library}
+              showName={data.programs.length > 1}
+              onChanged={refresh}
+            />
+          ))}
         </div>
       )}
 
-      {!program && future && <p className="dim small-text" style={{ margin: 0 }}>Set a current program to schedule workouts.</p>}
+      {!data.programs.length && future && (
+        <p className="dim small-text" style={{ margin: 0 }}>Turn on a program to schedule workouts.</p>
+      )}
+      {start.error && <p className="error" style={{ margin: 0 }}>{start.error.message}</p>}
+    </div>
+  )
+}
+
+/** One program's workout on one date, with change / move / push back. Other programs are unaffected. */
+function ProgramDay({
+  date,
+  data,
+  program,
+  entry,
+  library,
+  showName,
+  onChanged,
+}: {
+  date: string
+  data: CalendarData
+  program: CalendarData['programs'][number]
+  entry: ScheduledEntry
+  library: WorkoutListItem[]
+  showName: boolean
+  onChanged: () => void
+}) {
+  const now = today()
+  const pid = program.id
+  const [moving, setMoving] = useState(false)
+  const [moveTo, setMoveTo] = useState(addDays(date, 1))
+  const change = useMutation({
+    mutationFn: (workoutId: number | null) => api.put(`/calendar/overrides/${date}`, { programId: pid, workoutId }),
+    onSuccess: onChanged,
+  })
+  const reset = useMutation({ mutationFn: () => api.del(`/calendar/overrides/${date}?programId=${pid}`), onSuccess: onChanged })
+  const move = useMutation({ mutationFn: () => api.post('/calendar/move', { programId: pid, from: date, to: moveTo }), onSuccess: onChanged })
+  const push = useMutation({ mutationFn: () => api.post('/calendar/push', { programId: pid, from: date }), onSuccess: onChanged })
+  const unpush = useMutation({ mutationFn: () => api.del(`/calendar/push/${date}?programId=${pid}`), onSuccess: onChanged })
+  const err = [change, reset, move, push, unpush].find((m) => m.error)?.error
+
+  // the program's own workouts first, then the rest of the library
+  const own = program.workoutIds.map((id) => ({ id, name: data.workouts[id] ?? 'Workout' }))
+  const others = library.filter((w) => !program.workoutIds.includes(w.id))
+  const name = entry.workoutId != null ? (data.workouts[entry.workoutId] ?? 'Workout') : 'Rest'
+
+  return (
+    <div className="stack program-day" style={{ gap: 6 }}>
+      {showName && <span className="entry-program">{program.name}</span>}
+      <div className="row">
+        <label className="tool-select" title="Do a different workout (or rest) on this day only">
+          <span className="dim">{entry.workoutId != null ? 'Change to' : 'Rest · change to'}</span>
+          <select value={entry.workoutId ?? ''} onChange={(e) => change.mutate(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Rest</option>
+            {own.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            {others.length > 0 && (
+              <optgroup label="Other workouts">
+                {others.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </optgroup>
+            )}
+          </select>
+          <span className="caret" aria-hidden>▾</span>
+        </label>
+        {entry.workoutId != null && (
+          <button className={`chip small${moving ? ' selected' : ''}`} onClick={() => setMoving(!moving)} title="Do this workout on another day instead; this day becomes rest">
+            Move…
+          </button>
+        )}
+        {program.scheduleKind === 'cycle' && (
+          <button
+            className="chip small"
+            onClick={() => push.mutate()}
+            disabled={push.isPending}
+            title={`Insert a rest day in ${program.name} here; its later days shift one day. Other programs stay put.`}
+          >
+            Push back a day
+          </button>
+        )}
+      </div>
+      {moving && entry.workoutId != null && (
+        <div className="row inset">
+          <span className="dim small-text">Move {name} to</span>
+          <input type="date" value={moveTo} min={now} onChange={(e) => setMoveTo(e.target.value)} />
+          <button className="chip small primary" onClick={() => move.mutate(undefined, { onSuccess: () => setMoving(false) })} disabled={!moveTo || move.isPending}>
+            Move
+          </button>
+          <button className="linklike dim small-text" onClick={() => setMoving(false)}>cancel</button>
+        </div>
+      )}
+      {(entry.overridden || entry.pausedAt) && (
+        <div className="row dim small-text">
+          {entry.overridden && <span>Changed for this day only.</span>}
+          {entry.overridden && <button className="linklike small-text" onClick={() => reset.mutate()}>Reset to schedule</button>}
+          {entry.pausedAt && <span>Cycle pushed back from here.</span>}
+          {entry.pausedAt && <button className="linklike small-text" onClick={() => unpush.mutate()}>Undo push</button>}
+        </div>
+      )}
       {err && <p className="error" style={{ margin: 0 }}>{err.message}</p>}
     </div>
   )

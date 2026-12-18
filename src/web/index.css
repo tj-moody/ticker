@@ -1038,7 +1038,8 @@ label.add-chip:hover {
     overflow: hidden;
 }
 
-button.list-row {
+button.list-row,
+a.list-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1053,11 +1054,13 @@ button.list-row {
     cursor: pointer;
 }
 
-button.list-row:last-child {
+button.list-row:last-child,
+a.list-row:last-child {
     border-bottom: none;
 }
 
-button.list-row:hover {
+button.list-row:hover,
+a.list-row:hover {
     background: var(--row-hover);
 }
 
@@ -1314,4 +1317,99 @@ label.add-menu.disabled {
 
 .cal button.logged:hover::after {
     opacity: 1;
+}
+
+a.list-row {
+    text-decoration: none;
+}
+
+/* ── on/off switch (program active) ───────────────────────── */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 20px;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.switch input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.switch span {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background 0.15s;
+    pointer-events: none;
+}
+
+.switch span::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s;
+}
+
+.switch input:checked + span {
+    background: var(--accent);
+}
+
+.switch input:checked + span::after {
+    transform: translateX(14px);
+}
+
+.switch input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.editable-title {
+    cursor: text;
+}
+
+.editable-title:hover {
+    text-decoration: underline dotted var(--text-dim);
+    text-underline-offset: 4px;
+}
+
+/* one line per program on a calendar day */
+.entry-program {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+/* several programs on one day: separate their workouts */
+.today-entry + .today-entry {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    margin-top: 4px;
+}
+
+.today-entry .entry-program {
+    margin-top: -6px;
+}
+
+.program-day + .program-day {
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+}
+
+/* inline text links (list-row links keep the text color) */
+a:not(.list-row),
+a:not(.list-row):visited {
+    color: var(--accent);
 }

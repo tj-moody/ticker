@@ -50,6 +50,13 @@
       "when": 1797585051494,
       "tag": "0006_rest_sec",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797587568182,
+      "tag": "0007_restructure",
+      "breakpoints": true
     }
   ]
 }

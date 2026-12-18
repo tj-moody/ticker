@@ -9,6 +9,7 @@ import exercises from './routes/exercises'
 import me from './routes/me'
 import programs from './routes/programs'
 import transfer from './routes/transfer'
+import logs from './routes/logs'
 import workouts from './routes/workouts'
 
 const app = new Hono<AppEnv>().basePath('/api')
@@ -32,8 +33,9 @@ app.route('/me', me)
 app.route('/backup', backup)
 app.route('/exercises', exercises)
 app.route('/', transfer) // /programs/import, /programs/:id/export
-app.route('/', programs) // /programs, /days
+app.route('/', programs) // /programs
 app.route('/workouts', workouts)
+app.route('/logs', logs)
 app.route('/calendar', calendar)
 app.route('/admin', admin)
 

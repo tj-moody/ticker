@@ -38,23 +38,23 @@ migrations/            drizzle-kit output, applied by `cf d1 migrations`
 
 ## Model notes
 
-- **Exercises** track any mix of weight / reps / time / distance (`tracks_*` flags), plus `per_side_default`. Built-ins have `user_id = NULL` and are read-only. Editing one creates a personal copy (`POST /exercises/:id/fork`).
-- **Programs → days → day_exercises → planned_sets** hold the plan. Copying a program deep-copies all of it. The current plan is `users.active_program_id`.
-- **Scheduling** (`schedule_slots`):
+- **Exercises** track any mix of weight / reps / time / distance (`tracks_*` flags), plus `per_side_default`. Built-ins have `user_id = NULL`; only an admin can edit them.
+- **Workouts** (`workouts → workout_exercises → planned_sets`) are the user's library of reusable plans ("Upper A"). A workout isn't owned by a program: several programs can schedule the same one, and editing it changes it everywhere. Copy it to make a variant.
+- **Programs** are schedules of workouts (`schedule_slots`, at most one workout per position). Any number can be active (`programs.active`); the calendar shows all of them, so one day can have several workouts. Copying a program copies the schedule, not the workouts.
   - `weekly`: slot position is the weekday (0 = Sun).
   - `cycle`: an N-slot list repeating forever from `schedule_anchor`, e.g. upper / lower / rest.
-  - `schedule_overrides` holds one-off changes to a single date.
+  - `schedule_overrides` (one-off change on a date) and `schedule_pauses` (push a cycle back) belong to one program, so changing one program's day leaves the others alone.
   - Resolution happens in `src/shared/schedule.ts`.
-- **Logs** (`workouts → workout_exercises → logged_sets`) are copied from the plan when a workout starts and never point back at it, so editing a plan doesn't change history.
+- **Logs** (`logs → log_exercises → logged_sets`) record one time a workout was done (`workout_id`, plus `program_id` when it fulfilled a schedule). Sets are copied from the plan when a log starts and never point back at it, so editing a workout doesn't change history.
 - **Weights** are stored in kg.
-- **Auth**: there's none yet. The middleware in `src/worker/index.ts` hardcodes `userId = 1`, and every table is scoped by user.
 
 ## Program files
 
-Use Export / Copy JSON on a program, and Import file / Paste JSON on the Programs page. The file is `ticker.program` v1 (`src/worker/routes/transfer.ts`):
+Use Export / Copy JSON on a program, and Import file / Paste JSON on the Programs page. The file is `ticker.program` v2 (`src/worker/routes/transfer.ts`; guide in `docs/program-format.md`):
 - Built-in exercises are referenced as `fedb:<free-exercise-db id>`.
 - Custom exercises are embedded in full under `exercises`. On import, they're matched by name to your existing custom exercises, or created if there's no match.
-- Schedule slots reference days by their index in `days`.
+- The file carries the workouts the schedule uses; slots reference them by index in `workouts`. Importing adds them to the library as new workouts.
+- v1 files (with `days`) still import; each day becomes a workout.
 - Empty fields are left out of sets.
 
 ## Deploying (first time)
@@ -91,8 +91,10 @@ sign-in). The first sign-in ever claims user 1, the pre-auth data and admin.
 ## Full backup
 
 Settings → Backup downloads one JSON file (`"format": "ticker.backup"`) with
-everything in the account: settings, custom exercises, hidden exercises, every
-program (days, plans, schedule, pushes), calendar changes and all workouts.
+everything in the account: settings, custom exercises, hidden exercises, the
+workout library, every program (schedule, pushes, calendar changes) and all
+logs. Version 1 backups (from before workouts were separate from programs)
+still restore.
 Built-in exercises are referenced as `fedb:<id>`, so a backup restores into
 any database that has been seeded.
 

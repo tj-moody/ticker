@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import type { SetValues, WorkoutSummary } from '../api'
+import type { LogSummary, SetValues } from '../api'
 import { toDisplay, type Unit } from '../units'
 import { fmtDuration } from './RestTimer'
 
@@ -19,8 +19,8 @@ export function planSummary(sets: SetValues[], dist: Unit) {
   return body + (repsOnly ? ' reps' : '') + (sets.every((s) => s.perSide) ? ' /side' : '')
 }
 
-/** Workouts as tappable rows: status, day, progress, duration. */
-export function WorkoutList({ rows, showDate = true, empty }: { rows: WorkoutSummary[]; showDate?: boolean; empty?: string }) {
+/** Logs as tappable rows: status, workout, progress, duration. */
+export function LogList({ rows, showDate = true, empty }: { rows: LogSummary[]; showDate?: boolean; empty?: string }) {
   const navigate = useNavigate()
   if (!rows.length) return empty ? <p className="dim small-text" style={{ margin: 0 }}>{empty}</p> : null
   return (
@@ -30,12 +30,12 @@ export function WorkoutList({ rows, showDate = true, empty }: { rows: WorkoutSum
         const mins =
           done && w.startedAt ? fmtDuration((new Date(w.finishedAt!).getTime() - new Date(w.startedAt).getTime()) / 1000) : null
         return (
-          <button key={w.id} className="list-row" onClick={() => navigate(`/workouts/${w.id}`)}>
+          <button key={w.id} className="list-row" onClick={() => navigate(`/logs/${w.id}`)}>
             <span className={`status-dot${done ? ' done' : ''}`} aria-label={done ? 'Finished' : 'In progress'}>
               {done ? '✓' : ''}
             </span>
             <span className="list-main">
-              <span className="list-title">{w.dayName ?? 'Freestyle'}</span>
+              <span className="list-title">{w.workoutName ?? 'Freestyle'}</span>
               <span className="dim small-text">
                 {[
                   showDate && shortDate(w.date),

@@ -1,28 +1,32 @@
 # ticker program file format
 
 How to write a training program as JSON that ticker can import
-(Programs → **Import file** or **Paste JSON**). One file = one program.
+(Programs → **Import file** or **Paste JSON**). One file = one program: a
+schedule plus the workouts it uses.
 
 ## Shape
 
 ```jsonc
 {
   "format": "ticker.program",   // required, exactly this
-  "version": 1,                 // required
+  "version": 2,                 // required
   "exercises": { },             // definitions for custom exercises (see below); {} if none
   "program": {
     "name": "Upper / Lower",    // required
     "description": "optional text",
-    "days": [ /* the workouts, see below */ ],
-    "schedule": { /* when each day happens, see below */ }
+    "workouts": [ /* see below */ ],
+    "schedule": { /* which workout happens when, see below */ }
   }
 }
 ```
 
-## Days
+## Workouts
 
-`program.days` is a list of workouts. Each day has a `name` and an ordered list
-of exercises; each exercise lists its sets in order.
+`program.workouts` is a list of workouts. Each has a `name` and an ordered list
+of exercises; each exercise lists its sets in order. Importing adds every one
+to the user's workout library as a new workout (a name already in use gets the
+program name appended), so a workout can be listed once and scheduled on many
+days.
 
 ```jsonc
 {
@@ -87,7 +91,8 @@ If the importing user already has a custom exercise with the same `name`, that o
 
 ## Schedule
 
-Two kinds. `slots[].day` is the **index into `program.days`** (0 = first day), or `null` for rest.
+Two kinds. `slots[].workout` is the **index into `program.workouts`** (0 = first workout), or `null` for rest.
+One workout per position.
 
 **Weekly**: positions are weekdays, 0 = Sunday … 6 = Saturday. Leave a weekday out, or give it `null`, for rest.
 
@@ -95,10 +100,10 @@ Two kinds. `slots[].day` is the **index into `program.days`** (0 = first day), o
 "schedule": {
   "kind": "weekly",
   "slots": [
-    { "position": 1, "day": 0 },
-    { "position": 2, "day": 1 },
-    { "position": 4, "day": 0 },
-    { "position": 5, "day": 1 }
+    { "position": 1, "workout": 0 },
+    { "position": 2, "workout": 1 },
+    { "position": 4, "workout": 0 },
+    { "position": 5, "workout": 1 }
   ]
 }
 ```
@@ -110,9 +115,9 @@ Two kinds. `slots[].day` is the **index into `program.days`** (0 = first day), o
   "kind": "cycle",
   "anchor": "2026-12-21",
   "slots": [
-    { "position": 0, "day": 0 },
-    { "position": 1, "day": 1 },
-    { "position": 2, "day": null }
+    { "position": 0, "workout": 0 },
+    { "position": 1, "workout": 1 },
+    { "position": 2, "workout": null }
   ]
 }
 ```
@@ -124,7 +129,7 @@ That one is upper / lower / rest, repeating every 3 days.
 ```json
 {
   "format": "ticker.program",
-  "version": 1,
+  "version": 2,
   "exercises": {
     "custom:Copenhagen Plank": {
       "name": "Copenhagen Plank",
@@ -139,7 +144,7 @@ That one is upper / lower / rest, repeating every 3 days.
   "program": {
     "name": "Upper / Lower / Rest",
     "description": "3-day cycle",
-    "days": [
+    "workouts": [
       {
         "name": "Upper",
         "exercises": [
@@ -163,9 +168,9 @@ That one is upper / lower / rest, repeating every 3 days.
       "kind": "cycle",
       "anchor": "2026-12-21",
       "slots": [
-        { "position": 0, "day": 0 },
-        { "position": 1, "day": 1 },
-        { "position": 2, "day": null }
+        { "position": 0, "workout": 0 },
+        { "position": 1, "workout": 1 },
+        { "position": 2, "workout": null }
       ]
     }
   }
@@ -174,12 +179,17 @@ That one is upper / lower / rest, repeating every 3 days.
 
 ## Checklist
 
-- [ ] `"format": "ticker.program"`, `"version": 1`
+- [ ] `"format": "ticker.program"`, `"version": 2`
 - [ ] every `fedb:` key exists in `docs/builtin-exercises.tsv`
 - [ ] every `custom:` key has a definition in `exercises` with the four `tracks*` booleans
 - [ ] set fields match what each exercise tracks; time in seconds, distance in meters
 - [ ] no weights
-- [ ] schedule `day` values are valid indexes into `days` (or `null`)
+- [ ] schedule `workout` values are valid indexes into `workouts` (or `null`), one per position
 - [ ] cycle schedules have an `anchor` date
 
-One file per program. Importing creates a new program; it doesn't change the user's current program.
+One file per program. Importing creates a new, inactive program; the user turns
+it on (several programs can be active at once, each adding its workouts to the
+calendar).
+
+Version 1 files, which had `days` and slot `day` instead of `workouts` and
+`workout`, still import: each day becomes a workout.

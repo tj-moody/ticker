@@ -4,16 +4,19 @@
 // databases/accounts:
 //   "fedb:<sourceId>"  built-in from free-exercise-db (stable upstream id)
 //   "custom:<name>"    user exercise; its full definition is embedded in `exercises`
-// Schedule slots reference days by index into `days`.
+// Schedule slots reference workouts by index into `workouts`.
+// v1 files (before workouts were standalone) used `days` / slot `day`; they
+// still import, each day becoming a workout.
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { dayExercises, exercises, plannedSets, programDays, programs, scheduleSlots } from '../db/schema'
+import { exercises, programs, scheduleSlots, workouts } from '../db/schema'
 import { intParam, type AppEnv } from '../env'
 import { loadProgram } from './programs'
+import { loadWorkout, writeItems } from './workouts'
 
 const FORMAT = 'ticker.program'
-const VERSION = 1
+const VERSION = 2
 
 interface ExportSet {
   reps?: number
@@ -49,13 +52,16 @@ export interface ProgramFile {
   program: {
     name: string
     description?: string | null
-    schedule: { kind: 'weekly' | 'cycle'; anchor?: string | null; slots: { position: number; day: number | null }[] }
-    days: {
-      name: string
-      notes?: string | null
-      exercises: { exercise: string; notes?: string | null; supersetGroup?: number | null; sets: ExportSet[] }[]
-    }[]
+    schedule: { kind: 'weekly' | 'cycle'; anchor?: string | null; slots: { position: number; workout?: number | null; day?: number | null }[] }
+    workouts?: FileWorkout[]
+    days?: FileWorkout[] // v1
   }
+}
+
+interface FileWorkout {
+  name: string
+  notes?: string | null
+  exercises: { exercise: string; notes?: string | null; supersetGroup?: number | null; sets: ExportSet[] }[]
 }
 
 // drop nulls / false so files stay readable
@@ -71,7 +77,10 @@ const app = new Hono<AppEnv>()
 app.get('/programs/:id/export', async (c) => {
   const db = c.get('db')
   const p = await loadProgram(c, intParam(c, 'id'))
-  const exIds = [...new Set(p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]
+  // workouts in schedule order
+  const order = [...new Set(p.slots.flatMap((s) => (s.workoutId == null ? [] : [s.workoutId])))]
+  const ws = await Promise.all(order.map((id) => loadWorkout(c, id)))
+  const exIds = [...new Set(ws.flatMap((w) => w.exercises.map((e) => e.exerciseId)))]
   const exRows = exIds.length ? await db.select().from(exercises).where(inArray(exercises.id, exIds)) : []
 
   const keyById = new Map<number, string>()
@@ -103,7 +112,7 @@ app.get('/programs/:id/export', async (c) => {
     }
   }
 
-  const dayIndex = new Map(p.days.map((d, i) => [d.id, i]))
+  const index = new Map(order.map((id, i) => [id, i]))
   const file: ProgramFile = {
     format: FORMAT,
     version: VERSION,
@@ -115,12 +124,12 @@ app.get('/programs/:id/export', async (c) => {
       schedule: {
         kind: p.scheduleKind,
         anchor: p.scheduleAnchor,
-        slots: p.slots.map((s) => ({ position: s.position, day: s.programDayId == null ? null : dayIndex.get(s.programDayId) ?? null })),
+        slots: p.slots.map((s) => ({ position: s.position, workout: s.workoutId == null ? null : index.get(s.workoutId) ?? null })),
       },
-      days: p.days.map((d) => ({
-        name: d.name,
-        notes: d.notes,
-        exercises: d.exercises.map((e) => ({
+      workouts: ws.map((w) => ({
+        name: w.name,
+        notes: w.notes,
+        exercises: w.exercises.map((e) => ({
           exercise: keyById.get(e.exerciseId)!,
           notes: e.notes,
           supersetGroup: e.supersetGroup,
@@ -139,10 +148,12 @@ app.post('/programs/import', async (c) => {
   if (!f || f.format !== FORMAT) throw new HTTPException(400, { message: `not a ${FORMAT} file` })
   if (f.version > VERSION) throw new HTTPException(400, { message: `file version ${f.version} is newer than supported (${VERSION})` })
   const prog = f.program
-  if (!prog?.name || !Array.isArray(prog.days)) throw new HTTPException(400, { message: 'program.name and program.days required' })
+  const fileWorkouts = (f.version >= 2 ? prog?.workouts : prog?.days) ?? null
+  if (!prog?.name || !Array.isArray(fileWorkouts))
+    throw new HTTPException(400, { message: f.version >= 2 ? 'program.name and program.workouts required' : 'program.name and program.days required' })
 
   // resolve exercise keys -> local ids
-  const keys = [...new Set(prog.days.flatMap((d) => d.exercises.map((e) => e.exercise)))]
+  const keys = [...new Set(fileWorkouts.flatMap((d) => (d.exercises ?? []).map((e) => e.exercise)))]
   const idByKey = new Map<string, number>()
   const builtinSourceIds = keys.filter((k) => k.startsWith('fedb:')).map((k) => k.slice(5))
   if (builtinSourceIds.length) {
@@ -201,36 +212,49 @@ app.post('/programs/import', async (c) => {
     })
     .returning()
 
-  const dayIds: number[] = []
-  for (const [i, d] of prog.days.entries()) {
-    const [nd] = await db.insert(programDays).values({ programId: p.id, name: d.name, notes: d.notes, position: i }).returning()
-    dayIds.push(nd.id)
-    for (const [j, e] of (d.exercises ?? []).entries()) {
-      const [de] = await db
-        .insert(dayExercises)
-        .values({ programDayId: nd.id, exerciseId: idByKey.get(e.exercise)!, position: j, notes: e.notes, supersetGroup: e.supersetGroup })
-        .returning()
-      if (e.sets?.length)
-        await db.insert(plannedSets).values(
-          e.sets.map((s, k) => ({
-            dayExerciseId: de.id,
-            position: k,
-            reps: s.reps ?? null,
-            weight: null, // plans don't carry weight
-            durationSec: s.durationSec ?? null,
-            distanceM: s.distanceM ?? null,
-            perSide: !!s.perSide,
-            rpe: s.rpe ?? null,
-            restSec: s.restSec ?? null,
-          })),
-        )
+  // each file workout becomes a new workout in the library; a name already
+  // in use gets a suffix so the two stay distinguishable
+  const taken = new Set(
+    (await db.select({ name: workouts.name }).from(workouts).where(and(eq(workouts.userId, userId), eq(workouts.archived, false)))).map(
+      (w) => w.name,
+    ),
+  )
+  const workoutIds: number[] = []
+  for (const d of fileWorkouts) {
+    let name = d.name?.trim() || 'Workout'
+    if (taken.has(name)) {
+      const base = `${name} (${prog.name})`
+      name = base
+      for (let n = 2; taken.has(name); n++) name = `${base} ${n}`
     }
+    taken.add(name)
+    const [w] = await db.insert(workouts).values({ userId, name, notes: d.notes ?? null }).returning({ id: workouts.id })
+    workoutIds.push(w.id)
+    await writeItems(
+      c,
+      w.id,
+      (d.exercises ?? []).map((e) => ({
+        exerciseId: idByKey.get(e.exercise)!,
+        notes: e.notes,
+        supersetGroup: e.supersetGroup,
+        sets: (e.sets ?? []).map((s) => ({
+          reps: s.reps ?? null,
+          durationSec: s.durationSec ?? null,
+          distanceM: s.distanceM ?? null,
+          perSide: !!s.perSide,
+          rpe: s.rpe ?? null,
+          restSec: s.restSec ?? null,
+        })),
+      })),
+    )
   }
-  const slots = (sched.slots ?? []).map((s) => ({
-    programId: p.id,
-    position: s.position,
-    programDayId: s.day == null ? null : dayIds[s.day] ?? null,
-  }))
+  // one workout per position; a later duplicate position wins
+  const byPos = new Map<number, number | null>()
+  for (const s of sched.slots ?? []) {
+    const i = f.version >= 2 ? s.workout : s.day
+    byPos.set(s.position, i == null ? null : workoutIds[i] ?? null)
+  }
+  const slots = [...byPos].map(([position, workoutId]) => ({ programId: p.id, position, workoutId }))
   if (slots.length) await db.insert(scheduleSlots).values(slots)
 
   return c.json(await loadProgram(c, p.id), 201)

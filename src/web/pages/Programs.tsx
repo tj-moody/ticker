@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api, type Program } from '../api'
+import { api, type Program, type Workout, type WorkoutListItem } from '../api'
 
 export default function Programs() {
   const qc = useQueryClient()
@@ -10,6 +10,7 @@ export default function Programs() {
   const [name, setName] = useState('')
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['programs'] })
+    qc.invalidateQueries({ queryKey: ['workouts'] })
     qc.invalidateQueries({ queryKey: ['calendar'] })
   }
 
@@ -40,11 +41,15 @@ export default function Programs() {
   const fileInput = useRef<HTMLInputElement>(null)
 
   const copy = useMutation({ mutationFn: (id: number) => api.post(`/programs/${id}/copy`), onSuccess: invalidate })
-  const activate = useMutation({ mutationFn: (id: number) => api.post(`/programs/${id}/activate`), onSuccess: invalidate })
+  const setActive = useMutation({
+    mutationFn: (p: Program) => api.put(`/programs/${p.id}/active`, { active: !p.active }),
+    onSuccess: invalidate,
+  })
 
   return (
     <section className="stack">
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate() }}>
+        <h4 style={{ margin: 0 }}>Programs</h4>
         <input placeholder="New program name" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="chip" type="submit">Create</button>
         <span style={{ marginLeft: 'auto' }} />
@@ -78,24 +83,74 @@ export default function Programs() {
       ) : (
         <table>
           <thead>
-            <tr><th>Name</th><th>Schedule</th><th /></tr>
+            <tr><th>Name</th><th>Schedule</th><th>Active</th><th /></tr>
           </thead>
           <tbody>
             {data.map((p) => (
               <tr key={p.id} className="clickable" onClick={() => navigate(`/programs/${p.id}`)}>
-                <td>
-                  {p.name} {p.active && <span className="dim">· current</span>}
+                <td>{p.name}</td>
+                <td className="dim">{p.scheduleKind === 'cycle' ? 'repeating cycle' : 'weekly'}</td>
+                <td onClick={(e) => e.stopPropagation()}>
+                  <label className="switch" title={p.active ? 'On your calendar' : 'Not on your calendar'}>
+                    <input type="checkbox" checked={p.active} onChange={() => setActive.mutate(p)} aria-label={`${p.name} active`} />
+                    <span aria-hidden />
+                  </label>
                 </td>
-                <td className="dim">{p.scheduleKind}</td>
                 <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                  {!p.active && <button className="ghost" onClick={() => activate.mutate(p.id)}>Make current</button>}
-                  <button className="ghost" onClick={() => copy.mutate(p.id)}>Copy</button>
+                  <button className="ghost" onClick={() => copy.mutate(p.id)} title="Copies the schedule; the workouts stay shared">Copy</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      {data.length > 1 && <p className="dim small-text" style={{ margin: 0 }}>Every active program shows up on your calendar, so you can run several at once.</p>}
+      <WorkoutLibrary />
     </section>
+  )
+}
+
+function WorkoutLibrary() {
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { data = [], isLoading } = useQuery({ queryKey: ['workouts'], queryFn: () => api.get<WorkoutListItem[]>('/workouts') })
+  const [name, setName] = useState('')
+  const create = useMutation({
+    mutationFn: () => api.post<Workout>('/workouts', { name }),
+    onSuccess: (w) => {
+      setName('')
+      qc.invalidateQueries({ queryKey: ['workouts'] })
+      navigate(`/workouts/${w.id}`)
+    },
+  })
+  return (
+    <>
+      <form className="row" style={{ marginTop: '1.5rem' }} onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate() }}>
+        <h4 style={{ margin: 0 }}>Workouts</h4>
+        <input placeholder="New workout, e.g. Upper A" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="chip" type="submit" disabled={!name.trim()}>Create</button>
+      </form>
+      {create.error && <p className="error">{create.error.message}</p>}
+      {isLoading ? null : data.length === 0 ? (
+        <p className="dim">No workouts yet. Make one here or from a program's schedule.</p>
+      ) : (
+        <div className="list">
+          {data.map((w) => (
+            <button key={w.id} className="list-row" onClick={() => navigate(`/workouts/${w.id}`)}>
+              <span className="list-main">
+                <span className="list-title">{w.name}</span>
+                <span className="dim small-text">
+                  {[
+                    `${w.exerciseCount} exercise${w.exerciseCount === 1 ? '' : 's'}`,
+                    w.programs.length ? `in ${w.programs.map((p) => p.name).join(', ')}` : 'not scheduled',
+                  ].join(' · ')}
+                </span>
+              </span>
+              <span className="dim" aria-hidden>→</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   )
 }

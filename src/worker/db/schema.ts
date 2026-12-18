@@ -18,8 +18,6 @@ export const users = sqliteTable('users', {
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
   // rest timer target after each set, in seconds
   restSec: integer('rest_sec').notNull().default(90),
-  // FK to programs added logically; not enforced to avoid a circular reference
-  activeProgramId: integer('active_program_id'),
   createdAt: createdAt(),
 })
 
@@ -70,87 +68,35 @@ export const exerciseSettings = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.exerciseId] })],
 )
 
-// ── programs (plans) ─────────────────────────────────────────────────────
+// ── workouts (templates) ─────────────────────────────────────────────────
+// A workout is a reusable plan ("Upper A"): exercises with planned sets. It
+// belongs to the user, not to a program, so one workout can be scheduled by
+// several programs and editing it changes it everywhere.
 
-export const programs = sqliteTable(
-  'programs',
+export const workouts = sqliteTable(
+  'workouts',
   {
     id: id(),
     userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    description: text('description'),
-    copiedFromId: integer('copied_from_id'),
-    // Scheduling:
-    //  weekly: slots are keyed by weekday (0=Sun..6=Sat); several slots per weekday allowed
-    //  cycle:  slots are an ordered list of length N repeating forever from scheduleAnchor
-    //          (e.g. upper / lower / rest -> 3-day cycle)
-    scheduleKind: text('schedule_kind', { enum: ['weekly', 'cycle'] }).notNull().default('weekly'),
-    scheduleAnchor: text('schedule_anchor'), // YYYY-MM-DD, the date of cycle slot 0
+    notes: text('notes'),
     archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index('programs_user_idx').on(t.userId)],
+  (t) => [index('workouts_user_idx').on(t.userId)],
 )
 
-export const programDays = sqliteTable(
-  'program_days',
+export const workoutExercises = sqliteTable(
+  'workout_exercises',
   {
     id: id(),
-    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
-    name: text('name').notNull(), // "Upper A", "Push"
-    position: integer('position').notNull(),
-    notes: text('notes'),
-  },
-  (t) => [index('program_days_program_idx').on(t.programId)],
-)
-
-export const scheduleSlots = sqliteTable(
-  'schedule_slots',
-  {
-    id: id(),
-    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
-    position: integer('position').notNull(), // weekday for weekly, cycle index for cycle
-    programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'cascade' }), // null = rest
-  },
-  (t) => [index('schedule_slots_program_idx').on(t.programId)],
-)
-
-// Rest days inserted into a repeating cycle ("push back"): `days` rest days
-// start at `date` and everything after shifts later. Earlier dates are untouched.
-export const schedulePauses = sqliteTable(
-  'schedule_pauses',
-  {
-    id: id(),
-    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
-    date: text('date').notNull(), // YYYY-MM-DD
-    days: integer('days').notNull().default(1),
-  },
-  (t) => [uniqueIndex('schedule_pauses_program_date_idx').on(t.programId, t.date)],
-)
-
-// One-off changes on a specific date: move / swap / skip a day
-export const scheduleOverrides = sqliteTable(
-  'schedule_overrides',
-  {
-    id: id(),
-    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    date: text('date').notNull(), // YYYY-MM-DD
-    programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'cascade' }), // null = rest/skip
-  },
-  (t) => [uniqueIndex('schedule_overrides_user_date_idx').on(t.userId, t.date)],
-)
-
-export const dayExercises = sqliteTable(
-  'day_exercises',
-  {
-    id: id(),
-    programDayId: integer('program_day_id').notNull().references(() => programDays.id, { onDelete: 'cascade' }),
+    workoutId: integer('workout_id').notNull().references(() => workouts.id, { onDelete: 'cascade' }),
     exerciseId: integer('exercise_id').notNull().references(() => exercises.id),
     position: integer('position').notNull(),
     supersetGroup: integer('superset_group'),
     notes: text('notes'),
   },
-  (t) => [index('day_exercises_day_idx').on(t.programDayId)],
+  (t) => [index('workout_exercises_workout_idx').on(t.workoutId)],
 )
 
 // Shared target/actual fields between planned and logged sets
@@ -168,42 +114,105 @@ export const plannedSets = sqliteTable(
   'planned_sets',
   {
     id: id(),
-    dayExerciseId: integer('day_exercise_id').notNull().references(() => dayExercises.id, { onDelete: 'cascade' }),
+    workoutExerciseId: integer('workout_exercise_id').notNull().references(() => workoutExercises.id, { onDelete: 'cascade' }),
     ...setFields(),
     restSec: integer('rest_sec'),
   },
-  (t) => [index('planned_sets_de_idx').on(t.dayExerciseId)],
+  (t) => [index('planned_sets_we_idx').on(t.workoutExerciseId)],
 )
 
-// ── logged workouts ──────────────────────────────────────────────────────
-// Logs never reference planned sets, so editing a plan never rewrites history.
+// ── programs (schedules of workouts) ─────────────────────────────────────
 
-export const workouts = sqliteTable(
-  'workouts',
+export const programs = sqliteTable(
+  'programs',
   {
     id: id(),
     userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'set null' }),
-    date: text('date').notNull(), // YYYY-MM-DD, local date the workout counts for
+    name: text('name').notNull(),
+    description: text('description'),
+    copiedFromId: integer('copied_from_id'),
+    // Scheduling:
+    //  weekly: slots are keyed by weekday (0=Sun..6=Sat)
+    //  cycle:  slots are an ordered list of length N repeating forever from scheduleAnchor
+    //          (e.g. upper / lower / rest -> 3-day cycle)
+    scheduleKind: text('schedule_kind', { enum: ['weekly', 'cycle'] }).notNull().default('weekly'),
+    scheduleAnchor: text('schedule_anchor'), // YYYY-MM-DD, the date of cycle slot 0
+    // any number of programs can be active; their schedules all show up
+    active: integer('active', { mode: 'boolean' }).notNull().default(false),
+    archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index('programs_user_idx').on(t.userId)],
+)
+
+// One workout (or rest) per position of a program's schedule.
+export const scheduleSlots = sqliteTable(
+  'schedule_slots',
+  {
+    id: id(),
+    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(), // weekday for weekly, cycle index for cycle
+    workoutId: integer('workout_id').references(() => workouts.id), // null = rest
+  },
+  (t) => [index('schedule_slots_program_idx').on(t.programId)],
+)
+
+// Rest days inserted into a repeating cycle ("push back"): `days` rest days
+// start at `date` and everything after shifts later. Earlier dates are untouched.
+export const schedulePauses = sqliteTable(
+  'schedule_pauses',
+  {
+    id: id(),
+    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(), // YYYY-MM-DD
+    days: integer('days').notNull().default(1),
+  },
+  (t) => [uniqueIndex('schedule_pauses_program_date_idx').on(t.programId, t.date)],
+)
+
+// One-off change to one program's schedule on one date (change / move / skip).
+export const scheduleOverrides = sqliteTable(
+  'schedule_overrides',
+  {
+    id: id(),
+    programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(), // YYYY-MM-DD
+    workoutId: integer('workout_id').references(() => workouts.id), // null = rest/skip
+  },
+  (t) => [uniqueIndex('schedule_overrides_program_date_idx').on(t.programId, t.date)],
+)
+
+// ── logs (what was actually done) ────────────────────────────────────────
+// Logs copy planned sets in when started and never point back at them, so
+// editing a workout never rewrites history.
+
+export const logs = sqliteTable(
+  'logs',
+  {
+    id: id(),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    workoutId: integer('workout_id').references(() => workouts.id, { onDelete: 'set null' }), // null = freestyle
+    programId: integer('program_id').references(() => programs.id, { onDelete: 'set null' }), // schedule it fulfilled
+    date: text('date').notNull(), // YYYY-MM-DD, local date the log counts for
     startedAt: integer('started_at', { mode: 'timestamp' }),
     finishedAt: integer('finished_at', { mode: 'timestamp' }),
     notes: text('notes'),
   },
-  (t) => [index('workouts_user_date_idx').on(t.userId, t.date)],
+  (t) => [index('logs_user_date_idx').on(t.userId, t.date)],
 )
 
-export const workoutExercises = sqliteTable(
-  'workout_exercises',
+export const logExercises = sqliteTable(
+  'log_exercises',
   {
     id: id(),
-    workoutId: integer('workout_id').notNull().references(() => workouts.id, { onDelete: 'cascade' }),
+    logId: integer('log_id').notNull().references(() => logs.id, { onDelete: 'cascade' }),
     exerciseId: integer('exercise_id').notNull().references(() => exercises.id),
     position: integer('position').notNull(),
     notes: text('notes'),
   },
   (t) => [
-    index('workout_exercises_workout_idx').on(t.workoutId),
-    index('workout_exercises_exercise_idx').on(t.exerciseId), // progress queries
+    index('log_exercises_log_idx').on(t.logId),
+    index('log_exercises_exercise_idx').on(t.exerciseId), // progress queries
   ],
 )
 
@@ -211,9 +220,9 @@ export const loggedSets = sqliteTable(
   'logged_sets',
   {
     id: id(),
-    workoutExerciseId: integer('workout_exercise_id').notNull().references(() => workoutExercises.id, { onDelete: 'cascade' }),
+    logExerciseId: integer('log_exercise_id').notNull().references(() => logExercises.id, { onDelete: 'cascade' }),
     ...setFields(),
     completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
   },
-  (t) => [index('logged_sets_we_idx').on(t.workoutExerciseId)],
+  (t) => [index('logged_sets_le_idx').on(t.logExerciseId)],
 )
