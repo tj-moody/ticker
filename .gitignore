@@ -1,0 +1,7 @@
+node_modules
+dist
+.seed
+.cloudflare
+.dev.vars*
+.env*
+.DS_Store

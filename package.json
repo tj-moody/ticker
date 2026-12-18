@@ -1,0 +1,44 @@
+{
+  "name": "ticker",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "cf d1 migrations apply $(sed -n \"s/^const D1_ID = '\\\\(.*\\\\)'/\\\\1/p\" cloudflare.config.ts) --local --persist-to .cloudflare/state",
+    "db:migrate:remote": "cf d1 migrations apply $(sed -n \"s/^const D1_ID = '\\\\(.*\\\\)'/\\\\1/p\" cloudflare.config.ts)",
+    "db:seed": "tsx scripts/seed-exercises.ts --local",
+    "db:seed:remote": "tsx scripts/seed-exercises.ts --remote"
+  },
+  "type": "module",
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.8",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.1.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261216.1": true,
+    "workerd@1.20261210.1": true
+  },
+  "private": true
+}

@@ -1,0 +1,36 @@
+import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
+import { getDb, type AppEnv } from './env'
+import admin from './routes/admin'
+import calendar from './routes/calendar'
+import exercises from './routes/exercises'
+import programs from './routes/programs'
+import transfer from './routes/transfer'
+import workouts from './routes/workouts'
+
+const app = new Hono<AppEnv>().basePath('/api')
+
+app.use(async (c, next) => {
+  c.set('db', getDb(c.env.DB))
+  // TODO(auth): replace with real session lookup. Single user for now.
+  c.set('userId', 1)
+  await next()
+})
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status)
+  console.error(err)
+  return c.json({ error: 'internal error' }, 500)
+})
+
+app.get('/health', (c) => c.json({ ok: true }))
+app.route('/exercises', exercises)
+app.route('/', transfer) // /programs/import, /programs/:id/export
+app.route('/', programs) // /programs, /days
+app.route('/workouts', workouts)
+app.route('/calendar', calendar)
+app.route('/admin', admin)
+
+app.notFound((c) => c.json({ error: 'not found' }, 404))
+
+export default app

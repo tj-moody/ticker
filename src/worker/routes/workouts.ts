@@ -1,0 +1,269 @@
+import { and, asc, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
+import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
+import {
+  dayExercises,
+  exercises,
+  loggedSets,
+  plannedSets,
+  programDays,
+  programs,
+  workoutExercises,
+  workouts,
+} from '../db/schema'
+import { intParam, type AppEnv, type Ctx } from '../env'
+
+const app = new Hono<AppEnv>()
+
+async function ownWorkout(c: Ctx, id: number) {
+  const [w] = await c
+    .get('db')
+    .select()
+    .from(workouts)
+    .where(and(eq(workouts.id, id), eq(workouts.userId, c.get('userId'))))
+  if (!w) throw new HTTPException(404, { message: 'workout not found' })
+  return w
+}
+
+async function ownWorkoutExercise(c: Ctx, id: number) {
+  const [row] = await c
+    .get('db')
+    .select({ we: workoutExercises })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(eq(workoutExercises.id, id), eq(workouts.userId, c.get('userId'))))
+  if (!row) throw new HTTPException(404, { message: 'workout exercise not found' })
+  return row.we
+}
+
+async function ownSet(c: Ctx, id: number) {
+  const [row] = await c
+    .get('db')
+    .select({ s: loggedSets })
+    .from(loggedSets)
+    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(eq(loggedSets.id, id), eq(workouts.userId, c.get('userId'))))
+  if (!row) throw new HTTPException(404, { message: 'set not found' })
+  return row.s
+}
+
+/**
+ * Weights from the most recent earlier session of this exercise, by set
+ * position (completed sets only). Plans don't carry weight, so this is what
+ * pre-fills a new workout.
+ */
+async function lastWeights(c: Ctx, exerciseId: number, beforeWorkoutId: number): Promise<(number | null)[]> {
+  const db = c.get('db')
+  const [prev] = await db
+    .select({ weId: workoutExercises.id })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(loggedSets, eq(loggedSets.workoutExerciseId, workoutExercises.id))
+    .where(
+      and(
+        eq(workouts.userId, c.get('userId')),
+        eq(workoutExercises.exerciseId, exerciseId),
+        ne(workouts.id, beforeWorkoutId),
+        eq(loggedSets.completed, true),
+      ),
+    )
+    .orderBy(desc(workouts.date), desc(workouts.id))
+    .limit(1)
+  if (!prev) return []
+  const sets = await db
+    .select({ weight: loggedSets.weight })
+    .from(loggedSets)
+    .where(and(eq(loggedSets.workoutExerciseId, prev.weId), eq(loggedSets.completed, true)))
+    .orderBy(asc(loggedSets.position))
+  return sets.map((s) => s.weight)
+}
+
+const weightAt = (prev: (number | null)[], i: number) => (prev.length ? prev[Math.min(i, prev.length - 1)] : null)
+
+async function loadWorkout(c: Ctx, id: number) {
+  const db = c.get('db')
+  const w = await ownWorkout(c, id)
+  const wes = await db
+    .select({ we: workoutExercises, exercise: exercises })
+    .from(workoutExercises)
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .where(eq(workoutExercises.workoutId, id))
+    .orderBy(asc(workoutExercises.position))
+  const ids = wes.map((r) => r.we.id)
+  const sets = ids.length
+    ? await db.select().from(loggedSets).where(inArray(loggedSets.workoutExerciseId, ids)).orderBy(asc(loggedSets.position))
+    : []
+  return {
+    ...w,
+    exercises: wes.map(({ we, exercise }) => ({
+      ...we,
+      exercise,
+      sets: sets.filter((s) => s.workoutExerciseId === we.id),
+    })),
+  }
+}
+
+app.get('/', async (c) => {
+  const { from, to } = c.req.query()
+  const rows = await c
+    .get('db')
+    .select()
+    .from(workouts)
+    .where(eq(workouts.userId, c.get('userId')))
+    .orderBy(desc(workouts.date))
+  return c.json(rows.filter((w) => (!from || w.date >= from) && (!to || w.date <= to)))
+})
+
+app.get('/:id', async (c) => c.json(await loadWorkout(c, intParam(c, 'id'))))
+
+// Start a workout, optionally from a program day (copies planned sets in as
+// uncompleted logged sets to fill in).
+app.post('/', async (c) => {
+  const db = c.get('db')
+  const b = await c.req.json<{ date: string; programDayId?: number | null }>()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? '')) throw new HTTPException(400, { message: 'date must be YYYY-MM-DD' })
+  if (b.programDayId != null) {
+    const [ok] = await db
+      .select({ id: programDays.id })
+      .from(programDays)
+      .innerJoin(programs, eq(programDays.programId, programs.id))
+      .where(and(eq(programDays.id, b.programDayId), eq(programs.userId, c.get('userId'))))
+    if (!ok) throw new HTTPException(404, { message: 'day not found' })
+  }
+  const [w] = await db
+    .insert(workouts)
+    .values({ userId: c.get('userId'), date: b.date, programDayId: b.programDayId ?? null, startedAt: new Date() })
+    .returning()
+  if (b.programDayId != null) {
+    const des = await db
+      .select()
+      .from(dayExercises)
+      .where(eq(dayExercises.programDayId, b.programDayId))
+      .orderBy(asc(dayExercises.position))
+    for (const de of des) {
+      const [we] = await db
+        .insert(workoutExercises)
+        .values({ workoutId: w.id, exerciseId: de.exerciseId, position: de.position, notes: de.notes })
+        .returning()
+      const ps = await db.select().from(plannedSets).where(eq(plannedSets.dayExerciseId, de.id)).orderBy(asc(plannedSets.position))
+      const prev = await lastWeights(c, de.exerciseId, w.id)
+      if (ps.length)
+        await db.insert(loggedSets).values(
+          ps.map((s, i) => ({
+            workoutExerciseId: we.id,
+            position: s.position,
+            reps: s.reps,
+            weight: weightAt(prev, i),
+            durationSec: s.durationSec,
+            distanceM: s.distanceM,
+            perSide: s.perSide,
+          })),
+        )
+    }
+  }
+  return c.json(await loadWorkout(c, w.id), 201)
+})
+
+app.patch('/:id', async (c) => {
+  const w = await ownWorkout(c, intParam(c, 'id'))
+  const b = await c.req.json<{ notes?: string; date?: string; finished?: boolean }>()
+  await c
+    .get('db')
+    .update(workouts)
+    .set({
+      notes: b.notes,
+      date: b.date,
+      finishedAt: b.finished === undefined ? undefined : b.finished ? new Date() : null,
+    })
+    .where(eq(workouts.id, w.id))
+  return c.json(await loadWorkout(c, w.id))
+})
+
+app.delete('/:id', async (c) => {
+  const w = await ownWorkout(c, intParam(c, 'id'))
+  await c.get('db').delete(workouts).where(eq(workouts.id, w.id))
+  return c.body(null, 204)
+})
+
+// ── exercises & sets within a workout ───────────────────────────────────
+
+app.post('/:id/exercises', async (c) => {
+  const w = await loadWorkout(c, intParam(c, 'id'))
+  const b = await c.req.json<{ exerciseId: number }>()
+  const db = c.get('db')
+  const [ex] = await db
+    .select()
+    .from(exercises)
+    .where(and(eq(exercises.id, b.exerciseId), or(isNull(exercises.userId), eq(exercises.userId, c.get('userId')))))
+  if (!ex) throw new HTTPException(404, { message: 'exercise not found' })
+  const [we] = await db
+    .insert(workoutExercises)
+    .values({ workoutId: w.id, exerciseId: ex.id, position: w.exercises.length })
+    .returning()
+  // unplanned exercise: per-side comes from the exercise's default
+  const prev = await lastWeights(c, ex.id, w.id)
+  await db.insert(loggedSets).values({ workoutExerciseId: we.id, position: 0, perSide: ex.perSideDefault, weight: weightAt(prev, 0) })
+  return c.json(await loadWorkout(c, w.id), 201)
+})
+
+app.delete('/exercises/:weId', async (c) => {
+  const we = await ownWorkoutExercise(c, intParam(c, 'weId'))
+  await c.get('db').delete(workoutExercises).where(eq(workoutExercises.id, we.id))
+  return c.body(null, 204)
+})
+
+app.post('/exercises/:weId/sets', async (c) => {
+  const db = c.get('db')
+  const we = await ownWorkoutExercise(c, intParam(c, 'weId'))
+  const existing = await db
+    .select()
+    .from(loggedSets)
+    .where(eq(loggedSets.workoutExerciseId, we.id))
+    .orderBy(desc(loggedSets.position))
+  const last = existing[0]
+  // new set defaults to a copy of the previous one
+  const [row] = await db
+    .insert(loggedSets)
+    .values({
+      workoutExerciseId: we.id,
+      position: (last?.position ?? -1) + 1,
+      reps: last?.reps,
+      weight: last?.weight,
+      durationSec: last?.durationSec,
+      distanceM: last?.distanceM,
+      perSide: last?.perSide ?? false,
+    })
+    .returning()
+  return c.json(row, 201)
+})
+
+type SetPatch = Partial<Pick<typeof loggedSets.$inferInsert, 'reps' | 'weight' | 'durationSec' | 'distanceM' | 'perSide' | 'rpe' | 'completed'>>
+
+app.patch('/sets/:setId', async (c) => {
+  const s = await ownSet(c, intParam(c, 'setId'))
+  const b = await c.req.json<SetPatch>()
+  const [row] = await c
+    .get('db')
+    .update(loggedSets)
+    .set({
+      reps: b.reps,
+      weight: b.weight,
+      durationSec: b.durationSec,
+      distanceM: b.distanceM,
+      perSide: b.perSide,
+      rpe: b.rpe,
+      completed: b.completed,
+    })
+    .where(eq(loggedSets.id, s.id))
+    .returning()
+  return c.json(row)
+})
+
+app.delete('/sets/:setId', async (c) => {
+  const s = await ownSet(c, intParam(c, 'setId'))
+  await c.get('db').delete(loggedSets).where(eq(loggedSets.id, s.id))
+  return c.body(null, 204)
+})
+
+export default app
