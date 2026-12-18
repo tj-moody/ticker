@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import { accessEmail, userForEmail } from './auth'
 import { getDb, type AppEnv } from './env'
 import admin from './routes/admin'
+import backup from './routes/backup'
 import calendar from './routes/calendar'
 import exercises from './routes/exercises'
 import me from './routes/me'
@@ -28,6 +29,7 @@ app.onError((err, c) => {
 
 app.get('/health', (c) => c.json({ ok: true }))
 app.route('/me', me)
+app.route('/backup', backup)
 app.route('/exercises', exercises)
 app.route('/', transfer) // /programs/import, /programs/:id/export
 app.route('/', programs) // /programs, /days

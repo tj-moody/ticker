@@ -87,3 +87,15 @@ sign-in). The first sign-in ever claims user 1, the pre-auth data and admin.
   empty, the deployed API refuses every request.
 - `cf dev` skips Access and acts as user 1 (`AUTH_DEV_USER`, set only in
   development mode).
+
+## Full backup
+
+Settings → Backup downloads one JSON file (`"format": "ticker.backup"`) with
+everything in the account: settings, custom exercises, hidden exercises, every
+program (days, plans, schedule, pushes), calendar changes and all workouts.
+Built-in exercises are referenced as `fedb:<id>`, so a backup restores into
+any database that has been seeded.
+
+Restoring replaces all of the account's data with the file's, in a single D1
+batch (all or nothing). The app downloads a backup of the current data first.
+API: `GET /api/backup/export`, `POST /api/backup/import` (`src/worker/routes/backup.ts`).

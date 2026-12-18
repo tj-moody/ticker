@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { api } from '../api'
 import { usePrefs, type Prefs } from '../units'
 
@@ -54,6 +55,7 @@ export default function Settings() {
         The timer starts when you check off a set (not the last one) and buzzes when this is up.
       </p>
       {save.error && <span className="error">{save.error.message}</span>}
+      <Backup />
       <h2>Account</h2>
       <div className="row">
         <span>{prefs.email ?? 'Local dev (no sign-in)'}</span>
@@ -63,5 +65,79 @@ export default function Settings() {
         {prefs.email && <a href="/cdn-cgi/access/logout">Sign out</a>}
       </div>
     </div>
+  )
+}
+
+type BackupSummary = { exportedAt: string; programs: unknown[]; workouts: unknown[]; exercises: unknown[] }
+
+async function downloadBackup(prefix = 'ticker-backup') {
+  const data = await api.get<{ exportedAt: string }>('/backup/export')
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `${prefix}-${data.exportedAt.slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+function Backup() {
+  const qc = useQueryClient()
+  const input = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const download = useMutation({ mutationFn: () => downloadBackup() })
+  const restore = useMutation({
+    mutationFn: async (file: File) => {
+      let data: BackupSummary & { format?: string }
+      try {
+        data = JSON.parse(await file.text())
+      } catch {
+        throw new Error('That file isn\'t valid JSON.')
+      }
+      if (data.format !== 'ticker.backup') throw new Error('That isn\'t a ticker backup file.')
+      const when = new Date(data.exportedAt).toLocaleString()
+      const ok = confirm(
+        `Restore the backup from ${when}?\n\n` +
+          `${data.programs.length} programs, ${data.workouts.length} workouts, ${data.exercises.length} custom exercises.\n\n` +
+          `This REPLACES everything in your account. A backup of your current data downloads first, so you can undo.`,
+      )
+      if (!ok) return null
+      await downloadBackup('ticker-before-restore')
+      return api.post<{ programs: number; workouts: number }>('/backup/import', data)
+    },
+    onSuccess: (r) => {
+      if (!r) return
+      qc.invalidateQueries() // everything changed
+      setMsg(`Restored ${r.programs} programs and ${r.workouts} workouts.`)
+    },
+    onSettled: () => {
+      if (input.current) input.current.value = ''
+    },
+  })
+  const err = download.error ?? restore.error
+  return (
+    <>
+      <h2>Backup</h2>
+      <div className="row">
+        <button className="chip" onClick={() => download.mutate()} disabled={download.isPending}>
+          {download.isPending ? 'Preparing…' : 'Download backup'}
+        </button>
+        <button className="chip" onClick={() => input.current?.click()} disabled={restore.isPending}>
+          {restore.isPending ? 'Restoring…' : 'Restore from file…'}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            setMsg(null)
+            if (f) restore.mutate(f)
+          }}
+        />
+      </div>
+      {msg && <span className="small-text">{msg}</span>}
+      {err && <span className="error">{err.message}</span>}
+    </>
   )
 }

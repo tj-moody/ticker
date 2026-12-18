@@ -1,0 +1,888 @@
+key	name	tracks	per_side	equipment	primary_muscles
+fedb:3_4_Sit-Up	3/4 Sit-Up	reps		body only	abdominals
+fedb:90_90_Hamstring	90/90 Hamstring	time		body only	hamstrings
+fedb:Ab_Crunch_Machine	Ab Crunch Machine	weight+reps		machine	abdominals
+fedb:Ab_Roller	Ab Roller	weight+reps		other	abdominals
+fedb:Adductor	Adductor	time		foam roll	adductors
+fedb:Adductor_Groin	Adductor/Groin	time		body only	adductors
+fedb:Advanced_Kettlebell_Windmill	Advanced Kettlebell Windmill	weight+reps		kettlebells	abdominals
+fedb:Air_Bike	Air Bike	reps		body only	abdominals
+fedb:All_Fours_Quad_Stretch	All Fours Quad Stretch	reps+time		body only	quadriceps
+fedb:Alternate_Hammer_Curl	Alternate Hammer Curl	weight+reps		dumbbell	biceps
+fedb:Alternate_Heel_Touchers	Alternate Heel Touchers	reps		body only	abdominals
+fedb:Alternate_Incline_Dumbbell_Curl	Alternate Incline Dumbbell Curl	weight+reps		dumbbell	biceps
+fedb:Alternate_Leg_Diagonal_Bound	Alternate Leg Diagonal Bound	reps		body only	quadriceps
+fedb:Alternating_Cable_Shoulder_Press	Alternating Cable Shoulder Press	weight+reps		cable	shoulders
+fedb:Alternating_Deltoid_Raise	Alternating Deltoid Raise	weight+reps		dumbbell	shoulders
+fedb:Alternating_Floor_Press	Alternating Floor Press	weight+reps		kettlebells	chest
+fedb:Alternating_Hang_Clean	Alternating Hang Clean	time		kettlebells	hamstrings
+fedb:Alternating_Kettlebell_Press	Alternating Kettlebell Press	weight+reps		kettlebells	shoulders
+fedb:Alternating_Kettlebell_Row	Alternating Kettlebell Row	weight+reps		kettlebells	middle back
+fedb:Alternating_Renegade_Row	Alternating Renegade Row	weight+reps		kettlebells	middle back
+fedb:Ankle_Circles	Ankle Circles	time		body only	calves
+fedb:Ankle_On_The_Knee	Ankle On The Knee	time		body only	glutes
+fedb:Anterior_Tibialis-SMR	Anterior Tibialis-SMR	time		other	calves
+fedb:Anti-Gravity_Press	Anti-Gravity Press	weight+reps		barbell	shoulders
+fedb:Aqua_Jogging	Aqua Jogging	time+distance		other	quadriceps
+fedb:Arm_Circles	Arm Circles	time		body only	shoulders
+fedb:Arnold_Dumbbell_Press	Arnold Dumbbell Press	weight+reps		dumbbell	shoulders
+fedb:Around_The_Worlds	Around The Worlds	weight+reps		dumbbell	chest
+fedb:Atlas_Stone_Trainer	Atlas Stone Trainer	weight+reps		other	lower back
+fedb:Atlas_Stones	Atlas Stones	weight+reps		other	lower back
+fedb:Axle_Deadlift	Axle Deadlift	weight+reps		other	lower back
+fedb:Back_Flyes_-_With_Bands	Back Flyes - With Bands	weight+reps		bands	shoulders
+fedb:Backward_Drag	Backward Drag	weight+reps		other	quadriceps
+fedb:Backward_Medicine_Ball_Throw	Backward Medicine Ball Throw	reps		medicine ball	shoulders
+fedb:Balance_Board	Balance Board	weight+reps		other	calves
+fedb:Ball_Leg_Curl	Ball Leg Curl	weight+reps		exercise ball	hamstrings
+fedb:Band_Assisted_Pull-Up	Band Assisted Pull-Up	weight+reps		other	lats
+fedb:Band_Good_Morning	Band Good Morning	weight+reps		bands	hamstrings
+fedb:Band_Good_Morning_Pull_Through	Band Good Morning (Pull Through)	weight+reps		bands	hamstrings
+fedb:Band_Hip_Adductions	Band Hip Adductions	weight+reps		bands	adductors
+fedb:Band_Pull_Apart	Band Pull Apart	weight+reps		bands	shoulders
+fedb:Band_Skull_Crusher	Band Skull Crusher	weight+reps		bands	triceps
+fedb:Barbell_Ab_Rollout	Barbell Ab Rollout	weight+reps		barbell	abdominals
+fedb:Barbell_Ab_Rollout_-_On_Knees	Barbell Ab Rollout - On Knees	weight+reps		barbell	abdominals
+fedb:Barbell_Bench_Press_-_Medium_Grip	Barbell Bench Press - Medium Grip	weight+reps		barbell	chest
+fedb:Barbell_Curl	Barbell Curl	weight+reps		barbell	biceps
+fedb:Barbell_Curls_Lying_Against_An_Incline	Barbell Curls Lying Against An Incline	weight+reps		barbell	biceps
+fedb:Barbell_Deadlift	Barbell Deadlift	weight+reps		barbell	lower back
+fedb:Barbell_Full_Squat	Barbell Full Squat	weight+reps		barbell	quadriceps
+fedb:Barbell_Glute_Bridge	Barbell Glute Bridge	weight+reps		barbell	glutes
+fedb:Barbell_Guillotine_Bench_Press	Barbell Guillotine Bench Press	weight+reps		barbell	chest
+fedb:Barbell_Hack_Squat	Barbell Hack Squat	weight+reps		barbell	quadriceps
+fedb:Barbell_Hip_Thrust	Barbell Hip Thrust	weight+reps		barbell	glutes
+fedb:Barbell_Incline_Bench_Press_-_Medium_Grip	Barbell Incline Bench Press - Medium Grip	weight+reps		barbell	chest
+fedb:Barbell_Incline_Shoulder_Raise	Barbell Incline Shoulder Raise	weight+reps		barbell	shoulders
+fedb:Barbell_Lunge	Barbell Lunge	weight+reps		barbell	quadriceps
+fedb:Barbell_Rear_Delt_Row	Barbell Rear Delt Row	weight+reps		barbell	shoulders
+fedb:Barbell_Rollout_from_Bench	Barbell Rollout from Bench	weight+reps		barbell	abdominals
+fedb:Barbell_Seated_Calf_Raise	Barbell Seated Calf Raise	weight+reps		barbell	calves
+fedb:Barbell_Shoulder_Press	Barbell Shoulder Press	weight+reps		barbell	shoulders
+fedb:Barbell_Shrug	Barbell Shrug	weight+reps		barbell	traps
+fedb:Barbell_Shrug_Behind_The_Back	Barbell Shrug Behind The Back	weight+reps		barbell	traps
+fedb:Barbell_Side_Bend	Barbell Side Bend	weight+reps		barbell	abdominals
+fedb:Barbell_Side_Split_Squat	Barbell Side Split Squat	weight+reps		barbell	quadriceps
+fedb:Barbell_Squat	Barbell Squat	weight+reps		barbell	quadriceps
+fedb:Barbell_Squat_To_A_Bench	Barbell Squat To A Bench	weight+reps		barbell	quadriceps
+fedb:Barbell_Step_Ups	Barbell Step Ups	weight+reps		barbell	quadriceps
+fedb:Barbell_Walking_Lunge	Barbell Walking Lunge	distance		barbell	quadriceps
+fedb:Battling_Ropes	Battling Ropes	weight+reps		other	shoulders
+fedb:Bear_Crawl_Sled_Drags	Bear Crawl Sled Drags	weight+distance		other	quadriceps
+fedb:Behind_Head_Chest_Stretch	Behind Head Chest Stretch	time		other	chest
+fedb:Bench_Dips	Bench Dips	reps		body only	triceps
+fedb:Bench_Jump	Bench Jump	reps		body only	quadriceps
+fedb:Bench_Press_-_Powerlifting	Bench Press - Powerlifting	weight+reps		barbell	triceps
+fedb:Bench_Press_-_With_Bands	Bench Press - With Bands	weight+reps		bands	chest
+fedb:Bench_Press_with_Chains	Bench Press with Chains	weight+reps		barbell	triceps
+fedb:Bench_Sprint	Bench Sprint	distance		other	quadriceps
+fedb:Bent_Over_Barbell_Row	Bent Over Barbell Row	weight+reps		barbell	middle back
+fedb:Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench	Bent Over Dumbbell Rear Delt Raise With Head On Bench	weight+reps		dumbbell	shoulders
+fedb:Bent_Over_Low-Pulley_Side_Lateral	Bent Over Low-Pulley Side Lateral	weight+reps		cable	shoulders
+fedb:Bent_Over_One-Arm_Long_Bar_Row	Bent Over One-Arm Long Bar Row	weight+reps	yes	barbell	middle back
+fedb:Bent_Over_Two-Arm_Long_Bar_Row	Bent Over Two-Arm Long Bar Row	weight+reps		barbell	middle back
+fedb:Bent_Over_Two-Dumbbell_Row	Bent Over Two-Dumbbell Row	weight+reps		dumbbell	middle back
+fedb:Bent_Over_Two-Dumbbell_Row_With_Palms_In	Bent Over Two-Dumbbell Row With Palms In	weight+reps		dumbbell	middle back
+fedb:Bent_Press	Bent Press	weight+reps		kettlebells	abdominals
+fedb:Bent-Arm_Barbell_Pullover	Bent-Arm Barbell Pullover	weight+reps		barbell	lats
+fedb:Bent-Arm_Dumbbell_Pullover	Bent-Arm Dumbbell Pullover	weight+reps		dumbbell	chest
+fedb:Bent-Knee_Hip_Raise	Bent-Knee Hip Raise	reps		body only	abdominals
+fedb:Bicycling	Bicycling	time+distance		other	quadriceps
+fedb:Bicycling_Stationary	Bicycling, Stationary	time+distance		machine	quadriceps
+fedb:Board_Press	Board Press	weight+reps		barbell	triceps
+fedb:Body_Tricep_Press	Body Tricep Press	reps		body only	triceps
+fedb:Body-Up	Body-Up	reps		body only	triceps
+fedb:Bodyweight_Flyes	Bodyweight Flyes	weight+reps		e-z curl bar	chest
+fedb:Bodyweight_Mid_Row	Bodyweight Mid Row	weight+reps		other	middle back
+fedb:Bodyweight_Squat	Bodyweight Squat	reps		body only	quadriceps
+fedb:Bodyweight_Walking_Lunge	Bodyweight Walking Lunge	distance		body only	quadriceps
+fedb:Bosu_Ball_Cable_Crunch_With_Side_Bends	Bosu Ball Cable Crunch With Side Bends	weight+reps		cable	abdominals
+fedb:Bottoms_Up	Bottoms Up	reps		body only	abdominals
+fedb:Bottoms-Up_Clean_From_The_Hang_Position	Bottoms-Up Clean From The Hang Position	time		kettlebells	forearms
+fedb:Box_Jump_Multiple_Response	Box Jump (Multiple Response)	reps		other	hamstrings
+fedb:Box_Skip	Box Skip	reps		other	hamstrings
+fedb:Box_Squat	Box Squat	weight+reps		barbell	quadriceps
+fedb:Box_Squat_with_Bands	Box Squat with Bands	weight+reps		barbell	quadriceps
+fedb:Box_Squat_with_Chains	Box Squat with Chains	weight+reps		barbell	quadriceps
+fedb:Brachialis-SMR	Brachialis-SMR	time		foam roll	biceps
+fedb:Bradford_Rocky_Presses	Bradford/Rocky Presses	weight+reps		barbell	shoulders
+fedb:Burpees	Burpees	time+distance		body only	quadriceps
+fedb:Butt_Lift_Bridge	Butt Lift (Bridge)	reps		body only	glutes
+fedb:Butt-Ups	Butt-Ups	reps		body only	abdominals
+fedb:Butterfly	Butterfly	weight+reps		machine	chest
+fedb:Cable_Chest_Press	Cable Chest Press	weight+reps		cable	chest
+fedb:Cable_Crossover	Cable Crossover	weight+reps		cable	chest
+fedb:Cable_Crunch	Cable Crunch	weight+reps		cable	abdominals
+fedb:Cable_Deadlifts	Cable Deadlifts	weight+reps		cable	quadriceps
+fedb:Cable_Hammer_Curls_-_Rope_Attachment	Cable Hammer Curls - Rope Attachment	weight+reps		cable	biceps
+fedb:Cable_Hip_Adduction	Cable Hip Adduction	weight+reps		cable	quadriceps
+fedb:Cable_Incline_Pushdown	Cable Incline Pushdown	weight+reps		cable	lats
+fedb:Cable_Incline_Triceps_Extension	Cable Incline Triceps Extension	weight+reps		cable	triceps
+fedb:Cable_Internal_Rotation	Cable Internal Rotation	weight+reps		cable	shoulders
+fedb:Cable_Iron_Cross	Cable Iron Cross	weight+reps		cable	chest
+fedb:Cable_Judo_Flip	Cable Judo Flip	weight+reps		cable	abdominals
+fedb:Cable_Lying_Triceps_Extension	Cable Lying Triceps Extension	weight+reps		cable	triceps
+fedb:Cable_One_Arm_Tricep_Extension	Cable One Arm Tricep Extension	weight+reps	yes	cable	triceps
+fedb:Cable_Preacher_Curl	Cable Preacher Curl	weight+reps		cable	biceps
+fedb:Cable_Rear_Delt_Fly	Cable Rear Delt Fly	weight+reps		cable	shoulders
+fedb:Cable_Reverse_Crunch	Cable Reverse Crunch	weight+reps		cable	abdominals
+fedb:Cable_Rope_Overhead_Triceps_Extension	Cable Rope Overhead Triceps Extension	weight+reps		cable	triceps
+fedb:Cable_Rope_Rear-Delt_Rows	Cable Rope Rear-Delt Rows	weight+reps		cable	shoulders
+fedb:Cable_Russian_Twists	Cable Russian Twists	weight+reps		cable	abdominals
+fedb:Cable_Seated_Crunch	Cable Seated Crunch	weight+reps		cable	abdominals
+fedb:Cable_Seated_Lateral_Raise	Cable Seated Lateral Raise	weight+reps		cable	shoulders
+fedb:Cable_Shoulder_Press	Cable Shoulder Press	weight+reps		cable	shoulders
+fedb:Cable_Shrugs	Cable Shrugs	weight+reps		cable	traps
+fedb:Cable_Wrist_Curl	Cable Wrist Curl	weight+reps		cable	forearms
+fedb:Calf_Press	Calf Press	weight+reps		machine	calves
+fedb:Calf_Press_On_The_Leg_Press_Machine	Calf Press On The Leg Press Machine	weight+reps		machine	calves
+fedb:Calf_Raise_On_A_Dumbbell	Calf Raise On A Dumbbell	weight+reps		dumbbell	calves
+fedb:Calf_Raises_-_With_Bands	Calf Raises - With Bands	weight+reps		bands	calves
+fedb:Calf_Stretch_Elbows_Against_Wall	Calf Stretch Elbows Against Wall	time		body only	calves
+fedb:Calf_Stretch_Hands_Against_Wall	Calf Stretch Hands Against Wall	time		body only	calves
+fedb:Calf-Machine_Shoulder_Shrug	Calf-Machine Shoulder Shrug	weight+reps		machine	traps
+fedb:Calves-SMR	Calves-SMR	time		foam roll	calves
+fedb:Car_Deadlift	Car Deadlift	weight+reps		other	quadriceps
+fedb:Car_Drivers	Car Drivers	weight+reps		barbell	shoulders
+fedb:Carioca_Quick_Step	Carioca Quick Step	reps		body only	adductors
+fedb:Cat_Stretch	Cat Stretch	time		body only	lower back
+fedb:Catch_and_Overhead_Throw	Catch and Overhead Throw	reps		medicine ball	lats
+fedb:Chain_Handle_Extension	Chain Handle Extension	weight+reps		other	triceps
+fedb:Chain_Press	Chain Press	weight+reps		other	chest
+fedb:Chair_Leg_Extended_Stretch	Chair Leg Extended Stretch	time		other	hamstrings
+fedb:Chair_Lower_Back_Stretch	Chair Lower Back Stretch	time		other	lats
+fedb:Chair_Squat	Chair Squat	weight+reps		machine	quadriceps
+fedb:Chair_Upper_Body_Stretch	Chair Upper Body Stretch	time		other	shoulders
+fedb:Chest_And_Front_Of_Shoulder_Stretch	Chest And Front Of Shoulder Stretch	time		other	chest
+fedb:Chest_Push_multiple_response	Chest Push (multiple response)	reps		medicine ball	chest
+fedb:Chest_Push_single_response	Chest Push (single response)	reps	yes	medicine ball	chest
+fedb:Chest_Push_from_3_point_stance	Chest Push from 3 point stance	reps		medicine ball	chest
+fedb:Chest_Push_with_Run_Release	Chest Push with Run Release	reps		medicine ball	chest
+fedb:Chest_Stretch_on_Stability_Ball	Chest Stretch on Stability Ball	time		exercise ball	chest
+fedb:Childs_Pose	Child's Pose	time		body only	lower back
+fedb:Chin_To_Chest_Stretch	Chin To Chest Stretch	time		body only	neck
+fedb:Chin-Up	Chin-Up	reps		body only	lats
+fedb:Circus_Bell	Circus Bell	weight+reps		other	shoulders
+fedb:Clean	Clean	weight+reps		barbell	hamstrings
+fedb:Clean_Deadlift	Clean Deadlift	weight+reps		barbell	hamstrings
+fedb:Clean_Pull	Clean Pull	weight+reps		barbell	quadriceps
+fedb:Clean_Shrug	Clean Shrug	weight+reps		barbell	traps
+fedb:Clean_and_Jerk	Clean and Jerk	weight+reps		barbell	shoulders
+fedb:Clean_and_Press	Clean and Press	weight+reps		barbell	shoulders
+fedb:Clean_from_Blocks	Clean from Blocks	weight+reps		barbell	quadriceps
+fedb:Clock_Push-Up	Clock Push-Up	reps		body only	chest
+fedb:Close-Grip_Barbell_Bench_Press	Close-Grip Barbell Bench Press	weight+reps		barbell	triceps
+fedb:Close-Grip_Dumbbell_Press	Close-Grip Dumbbell Press	weight+reps		dumbbell	triceps
+fedb:Close-Grip_EZ_Bar_Curl	Close-Grip EZ Bar Curl	weight+reps		barbell	biceps
+fedb:Close-Grip_EZ-Bar_Curl_with_Band	Close-Grip EZ-Bar Curl with Band	weight+reps		e-z curl bar	biceps
+fedb:Close-Grip_EZ-Bar_Press	Close-Grip EZ-Bar Press	weight+reps		e-z curl bar	triceps
+fedb:Close-Grip_Front_Lat_Pulldown	Close-Grip Front Lat Pulldown	weight+reps		cable	lats
+fedb:Close-Grip_Push-Up_off_of_a_Dumbbell	Close-Grip Push-Up off of a Dumbbell	reps		body only	triceps
+fedb:Close-Grip_Standing_Barbell_Curl	Close-Grip Standing Barbell Curl	weight+reps		barbell	biceps
+fedb:Cocoons	Cocoons	reps		body only	abdominals
+fedb:Conans_Wheel	Conan's Wheel	weight+reps		other	quadriceps
+fedb:Concentration_Curls	Concentration Curls	weight+reps		dumbbell	biceps
+fedb:Cross_Body_Hammer_Curl	Cross Body Hammer Curl	weight+reps		dumbbell	biceps
+fedb:Cross_Over_-_With_Bands	Cross Over - With Bands	weight+reps		bands	chest
+fedb:Cross-Body_Crunch	Cross-Body Crunch	reps		body only	abdominals
+fedb:Crossover_Reverse_Lunge	Crossover Reverse Lunge	time		body only	lower back
+fedb:Crucifix	Crucifix	weight+reps		other	shoulders
+fedb:Crunch_-_Hands_Overhead	Crunch - Hands Overhead	reps		body only	abdominals
+fedb:Crunch_-_Legs_On_Exercise_Ball	Crunch - Legs On Exercise Ball	reps		body only	abdominals
+fedb:Crunches	Crunches	reps		body only	abdominals
+fedb:Cuban_Press	Cuban Press	weight+reps		dumbbell	shoulders
+fedb:Dancers_Stretch	Dancer's Stretch	time		body only	lower back
+fedb:Dead_Bug	Dead Bug	reps		body only	abdominals
+fedb:Deadlift_with_Bands	Deadlift with Bands	weight+reps		barbell	lower back
+fedb:Deadlift_with_Chains	Deadlift with Chains	weight+reps		barbell	lower back
+fedb:Decline_Barbell_Bench_Press	Decline Barbell Bench Press	weight+reps		barbell	chest
+fedb:Decline_Close-Grip_Bench_To_Skull_Crusher	Decline Close-Grip Bench To Skull Crusher	weight+reps		barbell	triceps
+fedb:Decline_Crunch	Decline Crunch	reps		body only	abdominals
+fedb:Decline_Dumbbell_Bench_Press	Decline Dumbbell Bench Press	weight+reps		dumbbell	chest
+fedb:Decline_Dumbbell_Flyes	Decline Dumbbell Flyes	weight+reps		dumbbell	chest
+fedb:Decline_Dumbbell_Triceps_Extension	Decline Dumbbell Triceps Extension	weight+reps		dumbbell	triceps
+fedb:Decline_EZ_Bar_Triceps_Extension	Decline EZ Bar Triceps Extension	weight+reps		barbell	triceps
+fedb:Decline_Oblique_Crunch	Decline Oblique Crunch	reps		body only	abdominals
+fedb:Decline_Push-Up	Decline Push-Up	reps		body only	chest
+fedb:Decline_Reverse_Crunch	Decline Reverse Crunch	reps		body only	abdominals
+fedb:Decline_Smith_Press	Decline Smith Press	weight+reps		machine	chest
+fedb:Deficit_Deadlift	Deficit Deadlift	weight+reps		barbell	lower back
+fedb:Depth_Jump_Leap	Depth Jump Leap	reps		other	quadriceps
+fedb:Dip_Machine	Dip Machine	weight+reps		machine	triceps
+fedb:Dips_-_Chest_Version	Dips - Chest Version	weight+reps		other	chest
+fedb:Dips_-_Triceps_Version	Dips - Triceps Version	reps		body only	triceps
+fedb:Donkey_Calf_Raises	Donkey Calf Raises	weight+reps		other	calves
+fedb:Double_Kettlebell_Alternating_Hang_Clean	Double Kettlebell Alternating Hang Clean	time		kettlebells	hamstrings
+fedb:Double_Kettlebell_Jerk	Double Kettlebell Jerk	weight+reps		kettlebells	shoulders
+fedb:Double_Kettlebell_Push_Press	Double Kettlebell Push Press	weight+reps		kettlebells	shoulders
+fedb:Double_Kettlebell_Snatch	Double Kettlebell Snatch	weight+reps		kettlebells	shoulders
+fedb:Double_Kettlebell_Windmill	Double Kettlebell Windmill	weight+reps		kettlebells	abdominals
+fedb:Double_Leg_Butt_Kick	Double Leg Butt Kick	reps		body only	quadriceps
+fedb:Downward_Facing_Balance	Downward Facing Balance	weight+reps		exercise ball	glutes
+fedb:Drag_Curl	Drag Curl	weight+reps		barbell	biceps
+fedb:Drop_Push	Drop Push	reps		other	chest
+fedb:Dumbbell_Alternate_Bicep_Curl	Dumbbell Alternate Bicep Curl	weight+reps		dumbbell	biceps
+fedb:Dumbbell_Bench_Press	Dumbbell Bench Press	weight+reps		dumbbell	chest
+fedb:Dumbbell_Bench_Press_with_Neutral_Grip	Dumbbell Bench Press with Neutral Grip	weight+reps		dumbbell	chest
+fedb:Dumbbell_Bicep_Curl	Dumbbell Bicep Curl	weight+reps		dumbbell	biceps
+fedb:Dumbbell_Clean	Dumbbell Clean	weight+reps		dumbbell	hamstrings
+fedb:Dumbbell_Floor_Press	Dumbbell Floor Press	weight+reps		dumbbell	triceps
+fedb:Dumbbell_Flyes	Dumbbell Flyes	weight+reps		dumbbell	chest
+fedb:Dumbbell_Incline_Row	Dumbbell Incline Row	weight+reps		dumbbell	middle back
+fedb:Dumbbell_Incline_Shoulder_Raise	Dumbbell Incline Shoulder Raise	weight+reps		dumbbell	shoulders
+fedb:Dumbbell_Lunges	Dumbbell Lunges	weight+reps		dumbbell	quadriceps
+fedb:Dumbbell_Lying_One-Arm_Rear_Lateral_Raise	Dumbbell Lying One-Arm Rear Lateral Raise	weight+reps	yes	dumbbell	shoulders
+fedb:Dumbbell_Lying_Pronation	Dumbbell Lying Pronation	weight+reps		dumbbell	forearms
+fedb:Dumbbell_Lying_Rear_Lateral_Raise	Dumbbell Lying Rear Lateral Raise	weight+reps		dumbbell	shoulders
+fedb:Dumbbell_Lying_Supination	Dumbbell Lying Supination	weight+reps		dumbbell	forearms
+fedb:Dumbbell_One-Arm_Shoulder_Press	Dumbbell One-Arm Shoulder Press	weight+reps	yes	dumbbell	shoulders
+fedb:Dumbbell_One-Arm_Triceps_Extension	Dumbbell One-Arm Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:Dumbbell_One-Arm_Upright_Row	Dumbbell One-Arm Upright Row	weight+reps	yes	dumbbell	shoulders
+fedb:Dumbbell_Prone_Incline_Curl	Dumbbell Prone Incline Curl	weight+reps		dumbbell	biceps
+fedb:Dumbbell_Raise	Dumbbell Raise	weight+reps		dumbbell	shoulders
+fedb:Dumbbell_Rear_Lunge	Dumbbell Rear Lunge	weight+reps		dumbbell	quadriceps
+fedb:Dumbbell_Scaption	Dumbbell Scaption	weight+reps		dumbbell	shoulders
+fedb:Dumbbell_Seated_Box_Jump	Dumbbell Seated Box Jump	reps		dumbbell	quadriceps
+fedb:Dumbbell_Seated_One-Leg_Calf_Raise	Dumbbell Seated One-Leg Calf Raise	weight+reps	yes	dumbbell	calves
+fedb:Dumbbell_Shoulder_Press	Dumbbell Shoulder Press	weight+reps		dumbbell	shoulders
+fedb:Dumbbell_Shrug	Dumbbell Shrug	weight+reps		dumbbell	traps
+fedb:Dumbbell_Side_Bend	Dumbbell Side Bend	weight+reps		dumbbell	abdominals
+fedb:Dumbbell_Squat	Dumbbell Squat	weight+reps		dumbbell	quadriceps
+fedb:Dumbbell_Squat_To_A_Bench	Dumbbell Squat To A Bench	weight+reps		dumbbell	quadriceps
+fedb:Dumbbell_Step_Ups	Dumbbell Step Ups	weight+reps		dumbbell	quadriceps
+fedb:Dumbbell_Tricep_Extension_-Pronated_Grip	Dumbbell Tricep Extension -Pronated Grip	weight+reps		dumbbell	triceps
+fedb:Dynamic_Back_Stretch	Dynamic Back Stretch	time		body only	lats
+fedb:Dynamic_Chest_Stretch	Dynamic Chest Stretch	time		body only	chest
+fedb:EZ-Bar_Curl	EZ-Bar Curl	weight+reps		e-z curl bar	biceps
+fedb:EZ-Bar_Skullcrusher	EZ-Bar Skullcrusher	weight+reps		e-z curl bar	triceps
+fedb:Elbow_Circles	Elbow Circles	time		body only	shoulders
+fedb:Elbow_to_Knee	Elbow to Knee	reps		body only	abdominals
+fedb:Elbows_Back	Elbows Back	time		body only	chest
+fedb:Elevated_Back_Lunge	Elevated Back Lunge	weight+reps		barbell	quadriceps
+fedb:Elevated_Cable_Rows	Elevated Cable Rows	weight+reps		cable	lats
+fedb:Elliptical_Trainer	Elliptical Trainer	time+distance		machine	quadriceps
+fedb:Exercise_Ball_Crunch	Exercise Ball Crunch	weight+reps		exercise ball	abdominals
+fedb:Exercise_Ball_Pull-In	Exercise Ball Pull-In	weight+reps		exercise ball	abdominals
+fedb:Extended_Range_One-Arm_Kettlebell_Floor_Press	Extended Range One-Arm Kettlebell Floor Press	weight+reps	yes	kettlebells	chest
+fedb:External_Rotation	External Rotation	weight+reps		dumbbell	shoulders
+fedb:External_Rotation_with_Band	External Rotation with Band	weight+reps		bands	shoulders
+fedb:External_Rotation_with_Cable	External Rotation with Cable	weight+reps		cable	shoulders
+fedb:Face_Pull	Face Pull	weight+reps		cable	shoulders
+fedb:Fan_Bike	Fan Bike	time+distance		machine	quadriceps
+fedb:Farmers_Walk	Farmer's Walk	distance		other	forearms
+fedb:Fast_Skipping	Fast Skipping	reps		body only	quadriceps
+fedb:Finger_Curls	Finger Curls	weight+reps		barbell	forearms
+fedb:Flat_Bench_Cable_Flyes	Flat Bench Cable Flyes	weight+reps		cable	chest
+fedb:Flat_Bench_Leg_Pull-In	Flat Bench Leg Pull-In	reps		body only	abdominals
+fedb:Flat_Bench_Lying_Leg_Raise	Flat Bench Lying Leg Raise	reps		body only	abdominals
+fedb:Flexor_Incline_Dumbbell_Curls	Flexor Incline Dumbbell Curls	weight+reps		dumbbell	biceps
+fedb:Floor_Glute-Ham_Raise	Floor Glute-Ham Raise	reps		body only	hamstrings
+fedb:Floor_Press	Floor Press	weight+reps		barbell	triceps
+fedb:Floor_Press_with_Chains	Floor Press with Chains	weight+reps		barbell	triceps
+fedb:Flutter_Kicks	Flutter Kicks	reps		body only	glutes
+fedb:Foot-SMR	Foot-SMR	time		other	calves
+fedb:Forward_Drag_with_Press	Forward Drag with Press	weight+reps		other	chest
+fedb:Frankenstein_Squat	Frankenstein Squat	weight+reps		barbell	quadriceps
+fedb:Freehand_Jump_Squat	Freehand Jump Squat	reps		body only	quadriceps
+fedb:Frog_Hops	Frog Hops	time		body only	quadriceps
+fedb:Frog_Sit-Ups	Frog Sit-Ups	reps		body only	abdominals
+fedb:Front_Barbell_Squat	Front Barbell Squat	weight+reps		barbell	quadriceps
+fedb:Front_Barbell_Squat_To_A_Bench	Front Barbell Squat To A Bench	weight+reps		barbell	quadriceps
+fedb:Front_Box_Jump	Front Box Jump	reps		other	hamstrings
+fedb:Front_Cable_Raise	Front Cable Raise	weight+reps		cable	shoulders
+fedb:Front_Cone_Hops_or_hurdle_hops	Front Cone Hops (or hurdle hops)	reps		other	quadriceps
+fedb:Front_Dumbbell_Raise	Front Dumbbell Raise	weight+reps		dumbbell	shoulders
+fedb:Front_Incline_Dumbbell_Raise	Front Incline Dumbbell Raise	weight+reps		dumbbell	shoulders
+fedb:Front_Leg_Raises	Front Leg Raises	time		body only	hamstrings
+fedb:Front_Plate_Raise	Front Plate Raise	weight+reps		other	shoulders
+fedb:Front_Raise_And_Pullover	Front Raise And Pullover	weight+reps		barbell	chest
+fedb:Front_Squat_Clean_Grip	Front Squat (Clean Grip)	weight+reps		barbell	quadriceps
+fedb:Front_Squats_With_Two_Kettlebells	Front Squats With Two Kettlebells	weight+reps		kettlebells	quadriceps
+fedb:Front_Two-Dumbbell_Raise	Front Two-Dumbbell Raise	weight+reps		dumbbell	shoulders
+fedb:Full_Range-Of-Motion_Lat_Pulldown	Full Range-Of-Motion Lat Pulldown	weight+reps		cable	lats
+fedb:Gironda_Sternum_Chins	Gironda Sternum Chins	weight+reps		other	lats
+fedb:Glute_Ham_Raise	Glute Ham Raise	weight+reps		machine	hamstrings
+fedb:Glute_Kickback	Glute Kickback	reps		body only	glutes
+fedb:Goblet_Squat	Goblet Squat	weight+reps		kettlebells	quadriceps
+fedb:Good_Morning	Good Morning	weight+reps		barbell	hamstrings
+fedb:Good_Morning_off_Pins	Good Morning off Pins	weight+reps		barbell	hamstrings
+fedb:Gorilla_Chin_Crunch	Gorilla Chin/Crunch	reps		body only	abdominals
+fedb:Groin_and_Back_Stretch	Groin and Back Stretch	time		body only	adductors
+fedb:Groiners	Groiners	time		body only	adductors
+fedb:Hack_Squat	Hack Squat	weight+reps		machine	quadriceps
+fedb:Hammer_Curls	Hammer Curls	weight+reps		dumbbell	biceps
+fedb:Hammer_Grip_Incline_DB_Bench_Press	Hammer Grip Incline DB Bench Press	weight+reps		dumbbell	chest
+fedb:Hamstring_Stretch	Hamstring Stretch	time		other	hamstrings
+fedb:Hamstring-SMR	Hamstring-SMR	time		foam roll	hamstrings
+fedb:Handstand_Push-Ups	Handstand Push-Ups	reps		body only	shoulders
+fedb:Hang_Clean	Hang Clean	time		barbell	quadriceps
+fedb:Hang_Clean_-_Below_the_Knees	Hang Clean - Below the Knees	time		barbell	quadriceps
+fedb:Hang_Snatch	Hang Snatch	time		barbell	hamstrings
+fedb:Hang_Snatch_-_Below_Knees	Hang Snatch - Below Knees	time		barbell	hamstrings
+fedb:Hanging_Bar_Good_Morning	Hanging Bar Good Morning	time		barbell	hamstrings
+fedb:Hanging_Leg_Raise	Hanging Leg Raise	time		body only	abdominals
+fedb:Hanging_Pike	Hanging Pike	time		body only	abdominals
+fedb:Heaving_Snatch_Balance	Heaving Snatch Balance	weight+reps		barbell	quadriceps
+fedb:Heavy_Bag_Thrust	Heavy Bag Thrust	reps		other	chest
+fedb:High_Cable_Curls	High Cable Curls	weight+reps		cable	biceps
+fedb:Hip_Circles_prone	Hip Circles (prone)	time		body only	abductors
+fedb:Hip_Extension_with_Bands	Hip Extension with Bands	weight+reps		bands	glutes
+fedb:Hip_Flexion_with_Band	Hip Flexion with Band	weight+reps		bands	quadriceps
+fedb:Hip_Lift_with_Band	Hip Lift with Band	weight+reps		bands	glutes
+fedb:Hug_A_Ball	Hug A Ball	time		exercise ball	lower back
+fedb:Hug_Knees_To_Chest	Hug Knees To Chest	time		body only	lower back
+fedb:Hurdle_Hops	Hurdle Hops	reps		other	hamstrings
+fedb:Hyperextensions_Back_Extensions	Hyperextensions (Back Extensions)	weight+reps		other	lower back
+fedb:Hyperextensions_With_No_Hyperextension_Bench	Hyperextensions With No Hyperextension Bench	reps		body only	lower back
+fedb:IT_Band_and_Glute_Stretch	IT Band and Glute Stretch	time		other	abductors
+fedb:Iliotibial_Tract-SMR	Iliotibial Tract-SMR	time		foam roll	abductors
+fedb:Inchworm	Inchworm	time		body only	hamstrings
+fedb:Incline_Barbell_Triceps_Extension	Incline Barbell Triceps Extension	weight+reps		barbell	triceps
+fedb:Incline_Bench_Pull	Incline Bench Pull	weight+reps		barbell	middle back
+fedb:Incline_Cable_Chest_Press	Incline Cable Chest Press	weight+reps		cable	chest
+fedb:Incline_Cable_Flye	Incline Cable Flye	weight+reps		cable	chest
+fedb:Incline_Dumbbell_Bench_With_Palms_Facing_In	Incline Dumbbell Bench With Palms Facing In	weight+reps		dumbbell	chest
+fedb:Incline_Dumbbell_Curl	Incline Dumbbell Curl	weight+reps		dumbbell	biceps
+fedb:Incline_Dumbbell_Flyes	Incline Dumbbell Flyes	weight+reps		dumbbell	chest
+fedb:Incline_Dumbbell_Flyes_-_With_A_Twist	Incline Dumbbell Flyes - With A Twist	weight+reps		dumbbell	chest
+fedb:Incline_Dumbbell_Press	Incline Dumbbell Press	weight+reps		dumbbell	chest
+fedb:Incline_Hammer_Curls	Incline Hammer Curls	weight+reps		dumbbell	biceps
+fedb:Incline_Inner_Biceps_Curl	Incline Inner Biceps Curl	weight+reps		dumbbell	biceps
+fedb:Incline_Push-Up	Incline Push-Up	reps		body only	chest
+fedb:Incline_Push-Up_Close-Grip	Incline Push-Up Close-Grip	reps		body only	triceps
+fedb:Incline_Push-Up_Depth_Jump	Incline Push-Up Depth Jump	reps		other	chest
+fedb:Incline_Push-Up_Medium	Incline Push-Up Medium	reps		body only	chest
+fedb:Incline_Push-Up_Reverse_Grip	Incline Push-Up Reverse Grip	reps		body only	chest
+fedb:Incline_Push-Up_Wide	Incline Push-Up Wide	reps		body only	chest
+fedb:Intermediate_Groin_Stretch	Intermediate Groin Stretch	time		other	hamstrings
+fedb:Intermediate_Hip_Flexor_and_Quad_Stretch	Intermediate Hip Flexor and Quad Stretch	time		other	quadriceps
+fedb:Internal_Rotation_with_Band	Internal Rotation with Band	weight+reps		bands	shoulders
+fedb:Inverted_Row	Inverted Row	weight+reps		other	middle back
+fedb:Inverted_Row_with_Straps	Inverted Row with Straps	weight+reps		other	middle back
+fedb:Iron_Cross	Iron Cross	weight+reps		dumbbell	shoulders
+fedb:Iron_Crosses_stretch	Iron Crosses (stretch)	time		body only	quadriceps
+fedb:Isometric_Chest_Squeezes	Isometric Chest Squeezes	time		body only	chest
+fedb:Isometric_Neck_Exercise_-_Front_And_Back	Isometric Neck Exercise - Front And Back	time		body only	neck
+fedb:Isometric_Neck_Exercise_-_Sides	Isometric Neck Exercise - Sides	time		body only	neck
+fedb:Isometric_Wipers	Isometric Wipers	time		body only	chest
+fedb:JM_Press	JM Press	weight+reps		barbell	triceps
+fedb:Jackknife_Sit-Up	Jackknife Sit-Up	reps		body only	abdominals
+fedb:Janda_Sit-Up	Janda Sit-Up	reps		body only	abdominals
+fedb:Jefferson_Squats	Jefferson Squats	weight+reps		barbell	quadriceps
+fedb:Jerk_Balance	Jerk Balance	weight+reps		barbell	shoulders
+fedb:Jerk_Dip_Squat	Jerk Dip Squat	weight+reps		barbell	quadriceps
+fedb:Jogging_Treadmill	Jogging, Treadmill	time+distance		machine	quadriceps
+fedb:Jumping_Jacks	Jumping Jacks	time+distance		body only	quadriceps
+fedb:Keg_Load	Keg Load	weight+reps		other	lower back
+fedb:Kettlebell_Arnold_Press	Kettlebell Arnold Press	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Dead_Clean	Kettlebell Dead Clean	weight+reps		kettlebells	hamstrings
+fedb:Kettlebell_Figure_8	Kettlebell Figure 8	weight+reps		kettlebells	abdominals
+fedb:Kettlebell_Halo	Kettlebell Halo	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Halo_With_Overhead_Extension	Kettlebell Halo with Overhead Extension	weight+reps		kettlebells	shoulders, triceps
+fedb:Kettlebell_Hang_Clean	Kettlebell Hang Clean	time		kettlebells	hamstrings
+fedb:Kettlebell_One-Legged_Deadlift	Kettlebell One-Legged Deadlift	weight+reps	yes	kettlebells	hamstrings
+fedb:Kettlebell_Overhead_Triceps_Extension	Kettlebell Overhead Triceps Extension	weight+reps		kettlebells	triceps
+fedb:Kettlebell_Pass_Between_The_Legs	Kettlebell Pass Between The Legs	weight+reps		kettlebells	abdominals
+fedb:Kettlebell_Pirate_Ships	Kettlebell Pirate Ships	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Pistol_Squat	Kettlebell Pistol Squat	weight+reps		kettlebells	quadriceps
+fedb:Kettlebell_Seated_Press	Kettlebell Seated Press	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Seesaw_Press	Kettlebell Seesaw Press	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Sumo_High_Pull	Kettlebell Sumo High Pull	weight+reps		kettlebells	traps
+fedb:Kettlebell_Thruster	Kettlebell Thruster	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Turkish_Get-Up_Lunge_style	Kettlebell Turkish Get-Up (Lunge style)	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Turkish_Get-Up_Squat_style	Kettlebell Turkish Get-Up (Squat style)	weight+reps		kettlebells	shoulders
+fedb:Kettlebell_Windmill	Kettlebell Windmill	weight+reps		kettlebells	abdominals
+fedb:Kickboard_Swimming	Kickboard Swimming	time+distance		other	quadriceps
+fedb:Kipping_Muscle_Up	Kipping Muscle Up	weight+reps		other	lats
+fedb:Knee_Across_The_Body	Knee Across The Body	time		body only	glutes
+fedb:Knee_Circles	Knee Circles	time		body only	calves
+fedb:Knee_Tuck_Jump	Knee Tuck Jump	reps		body only	hamstrings
+fedb:Knee_Hip_Raise_On_Parallel_Bars	Knee/Hip Raise On Parallel Bars	weight+reps		other	abdominals
+fedb:Kneeling_Arm_Drill	Kneeling Arm Drill	reps		body only	shoulders
+fedb:Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists	Kneeling Cable Crunch With Alternating Oblique Twists	weight+reps		cable	abdominals
+fedb:Kneeling_Cable_Triceps_Extension	Kneeling Cable Triceps Extension	weight+reps		cable	triceps
+fedb:Kneeling_Forearm_Stretch	Kneeling Forearm Stretch	time		body only	forearms
+fedb:Kneeling_High_Pulley_Row	Kneeling High Pulley Row	weight+reps		cable	lats
+fedb:Kneeling_Hip_Flexor	Kneeling Hip Flexor	time		body only	quadriceps
+fedb:Kneeling_Jump_Squat	Kneeling Jump Squat	weight+reps		barbell	glutes
+fedb:Kneeling_Single-Arm_High_Pulley_Row	Kneeling Single-Arm High Pulley Row	weight+reps	yes	cable	lats
+fedb:Kneeling_Squat	Kneeling Squat	weight+reps		barbell	glutes
+fedb:Landmine_180s	Landmine 180's	weight+reps		barbell	abdominals
+fedb:Landmine_Linear_Jammer	Landmine Linear Jammer	weight+reps		barbell	shoulders
+fedb:Lateral_Bound	Lateral Bound	reps		body only	adductors
+fedb:Lateral_Box_Jump	Lateral Box Jump	reps		other	adductors
+fedb:Lateral_Cone_Hops	Lateral Cone Hops	reps		other	adductors
+fedb:Lateral_Raise_-_With_Bands	Lateral Raise - With Bands	weight+reps		bands	shoulders
+fedb:Latissimus_Dorsi-SMR	Latissimus Dorsi-SMR	time		foam roll	lats
+fedb:Leg_Extensions	Leg Extensions	weight+reps		machine	quadriceps
+fedb:Leg_Lift	Leg Lift	reps		body only	glutes
+fedb:Leg_Press	Leg Press	weight+reps		machine	quadriceps
+fedb:Leg_Pull-In	Leg Pull-In	reps		body only	abdominals
+fedb:Leg-Over_Floor_Press	Leg-Over Floor Press	weight+reps		kettlebells	chest
+fedb:Leg-Up_Hamstring_Stretch	Leg-Up Hamstring Stretch	time		body only	hamstrings
+fedb:Leverage_Chest_Press	Leverage Chest Press	weight+reps		machine	chest
+fedb:Leverage_Deadlift	Leverage Deadlift	weight+reps		machine	quadriceps
+fedb:Leverage_Decline_Chest_Press	Leverage Decline Chest Press	weight+reps		machine	chest
+fedb:Leverage_High_Row	Leverage High Row	weight+reps		machine	middle back
+fedb:Leverage_Incline_Chest_Press	Leverage Incline Chest Press	weight+reps		machine	chest
+fedb:Leverage_Iso_Row	Leverage Iso Row	weight+reps		machine	lats
+fedb:Leverage_Shoulder_Press	Leverage Shoulder Press	weight+reps		machine	shoulders
+fedb:Leverage_Shrug	Leverage Shrug	weight+reps		machine	traps
+fedb:Linear_3-Part_Start_Technique	Linear 3-Part Start Technique	reps		body only	hamstrings
+fedb:Linear_Acceleration_Wall_Drill	Linear Acceleration Wall Drill	reps		body only	hamstrings
+fedb:Linear_Depth_Jump	Linear Depth Jump	reps		other	quadriceps
+fedb:Log_Lift	Log Lift	weight+reps		other	shoulders
+fedb:London_Bridges	London Bridges	weight+reps		other	lats
+fedb:Looking_At_Ceiling	Looking At Ceiling	time		body only	quadriceps
+fedb:Low_Cable_Crossover	Low Cable Crossover	weight+reps		cable	chest
+fedb:Low_Cable_Triceps_Extension	Low Cable Triceps Extension	weight+reps		cable	triceps
+fedb:Low_Pulley_Row_To_Neck	Low Pulley Row To Neck	weight+reps		cable	shoulders
+fedb:Lower_Back_Curl	Lower Back Curl	time		body only	abdominals
+fedb:Lower_Back-SMR	Lower Back-SMR	time		foam roll	lower back
+fedb:Lunge_Pass_Through	Lunge Pass Through	weight+reps		kettlebells	hamstrings
+fedb:Lunge_Sprint	Lunge Sprint	distance		machine	quadriceps
+fedb:Lying_Bent_Leg_Groin	Lying Bent Leg Groin	time		other	adductors
+fedb:Lying_Cable_Curl	Lying Cable Curl	weight+reps		cable	biceps
+fedb:Lying_Cambered_Barbell_Row	Lying Cambered Barbell Row	weight+reps		barbell	middle back
+fedb:Lying_Close-Grip_Bar_Curl_On_High_Pulley	Lying Close-Grip Bar Curl On High Pulley	weight+reps		cable	biceps
+fedb:Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head	Lying Close-Grip Barbell Triceps Extension Behind The Head	weight+reps		barbell	triceps
+fedb:Lying_Close-Grip_Barbell_Triceps_Press_To_Chin	Lying Close-Grip Barbell Triceps Press To Chin	weight+reps		e-z curl bar	triceps
+fedb:Lying_Crossover	Lying Crossover	time		body only	abductors
+fedb:Lying_Dumbbell_Tricep_Extension	Lying Dumbbell Tricep Extension	weight+reps		dumbbell	triceps
+fedb:Lying_Face_Down_Plate_Neck_Resistance	Lying Face Down Plate Neck Resistance	weight+reps		other	neck
+fedb:Lying_Face_Up_Plate_Neck_Resistance	Lying Face Up Plate Neck Resistance	weight+reps		other	neck
+fedb:Lying_Glute	Lying Glute	time		body only	glutes
+fedb:Lying_Hamstring	Lying Hamstring	time		other	hamstrings
+fedb:Lying_High_Bench_Barbell_Curl	Lying High Bench Barbell Curl	weight+reps		barbell	biceps
+fedb:Lying_Leg_Curls	Lying Leg Curls	weight+reps		machine	hamstrings
+fedb:Lying_Machine_Squat	Lying Machine Squat	weight+reps		machine	quadriceps
+fedb:Lying_One-Arm_Lateral_Raise	Lying One-Arm Lateral Raise	weight+reps	yes	dumbbell	shoulders
+fedb:Lying_Prone_Quadriceps	Lying Prone Quadriceps	time		body only	quadriceps
+fedb:Lying_Rear_Delt_Raise	Lying Rear Delt Raise	weight+reps		dumbbell	shoulders
+fedb:Lying_Supine_Dumbbell_Curl	Lying Supine Dumbbell Curl	weight+reps		dumbbell	biceps
+fedb:Lying_T-Bar_Row	Lying T-Bar Row	weight+reps		machine	middle back
+fedb:Lying_Triceps_Press	Lying Triceps Press	weight+reps		e-z curl bar	triceps
+fedb:Machine_Bench_Press	Machine Bench Press	weight+reps		machine	chest
+fedb:Machine_Bicep_Curl	Machine Bicep Curl	weight+reps		machine	biceps
+fedb:Machine_Preacher_Curls	Machine Preacher Curls	weight+reps		machine	biceps
+fedb:Machine_Shoulder_Military_Press	Machine Shoulder (Military) Press	weight+reps		machine	shoulders
+fedb:Machine_Triceps_Extension	Machine Triceps Extension	weight+reps		machine	triceps
+fedb:Medicine_Ball_Chest_Pass	Medicine Ball Chest Pass	reps		medicine ball	chest
+fedb:Medicine_Ball_Full_Twist	Medicine Ball Full Twist	reps		medicine ball	abdominals
+fedb:Medicine_Ball_Scoop_Throw	Medicine Ball Scoop Throw	reps		medicine ball	shoulders
+fedb:Middle_Back_Shrug	Middle Back Shrug	weight+reps		dumbbell	middle back
+fedb:Middle_Back_Stretch	Middle Back Stretch	time		body only	middle back
+fedb:Mixed_Grip_Chin	Mixed Grip Chin	weight+reps		other	middle back
+fedb:Monster_Walk	Monster Walk	distance		bands	abductors
+fedb:Mountain_Climbers	Mountain Climbers	reps		body only	quadriceps
+fedb:Moving_Claw_Series	Moving Claw Series	reps		body only	hamstrings
+fedb:Muscle_Snatch	Muscle Snatch	weight+reps		barbell	hamstrings
+fedb:Muscle_Up	Muscle Up	weight+reps		other	lats
+fedb:Narrow_Stance_Hack_Squats	Narrow Stance Hack Squats	weight+reps		machine	quadriceps
+fedb:Narrow_Stance_Leg_Press	Narrow Stance Leg Press	weight+reps		machine	quadriceps
+fedb:Narrow_Stance_Squats	Narrow Stance Squats	weight+reps		barbell	quadriceps
+fedb:Natural_Glute_Ham_Raise	Natural Glute Ham Raise	reps		body only	hamstrings
+fedb:Neck_Press	Neck Press	weight+reps		barbell	chest
+fedb:Neck-SMR	Neck-SMR	time		other	neck
+fedb:Oblique_Crunches	Oblique Crunches	reps		body only	abdominals
+fedb:Oblique_Crunches_-_On_The_Floor	Oblique Crunches - On The Floor	reps		body only	abdominals
+fedb:Olympic_Squat	Olympic Squat	weight+reps		barbell	quadriceps
+fedb:On_Your_Side_Quad_Stretch	On Your Side Quad Stretch	time		body only	quadriceps
+fedb:On-Your-Back_Quad_Stretch	On-Your-Back Quad Stretch	time		other	quadriceps
+fedb:One_Arm_Against_Wall	One Arm Against Wall	time	yes	body only	lats
+fedb:One_Arm_Chin-Up	One Arm Chin-Up	weight+reps	yes	other	middle back
+fedb:One_Arm_Dumbbell_Bench_Press	One Arm Dumbbell Bench Press	weight+reps	yes	dumbbell	chest
+fedb:One_Arm_Dumbbell_Preacher_Curl	One Arm Dumbbell Preacher Curl	weight+reps	yes	dumbbell	biceps
+fedb:One_Arm_Floor_Press	One Arm Floor Press	weight+reps	yes	barbell	triceps
+fedb:One_Arm_Lat_Pulldown	One Arm Lat Pulldown	weight+reps	yes	cable	lats
+fedb:One_Arm_Pronated_Dumbbell_Triceps_Extension	One Arm Pronated Dumbbell Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:One_Arm_Supinated_Dumbbell_Triceps_Extension	One Arm Supinated Dumbbell Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:One_Half_Locust	One Half Locust	time		body only	quadriceps
+fedb:One_Handed_Hang	One Handed Hang	time		other	lats
+fedb:One_Knee_To_Chest	One Knee To Chest	time		body only	glutes
+fedb:One_Leg_Barbell_Squat	One Leg Barbell Squat	weight+reps	yes	barbell	quadriceps
+fedb:One-Arm_Dumbbell_Row	One-Arm Dumbbell Row	weight+reps	yes	dumbbell	middle back
+fedb:One-Arm_Flat_Bench_Dumbbell_Flye	One-Arm Flat Bench Dumbbell Flye	weight+reps	yes	dumbbell	chest
+fedb:One-Arm_High-Pulley_Cable_Side_Bends	One-Arm High-Pulley Cable Side Bends	weight+reps	yes	cable	abdominals
+fedb:One-Arm_Incline_Lateral_Raise	One-Arm Incline Lateral Raise	weight+reps	yes	dumbbell	shoulders
+fedb:One-Arm_Kettlebell_Clean	One-Arm Kettlebell Clean	weight+reps	yes	kettlebells	hamstrings
+fedb:One-Arm_Kettlebell_Clean_and_Jerk	One-Arm Kettlebell Clean and Jerk	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Floor_Press	One-Arm Kettlebell Floor Press	weight+reps	yes	kettlebells	chest
+fedb:One-Arm_Kettlebell_Jerk	One-Arm Kettlebell Jerk	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Military_Press_To_The_Side	One-Arm Kettlebell Military Press To The Side	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Para_Press	One-Arm Kettlebell Para Press	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Push_Press	One-Arm Kettlebell Push Press	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Row	One-Arm Kettlebell Row	weight+reps	yes	kettlebells	middle back
+fedb:One-Arm_Kettlebell_Snatch	One-Arm Kettlebell Snatch	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Split_Jerk	One-Arm Kettlebell Split Jerk	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Split_Snatch	One-Arm Kettlebell Split Snatch	weight+reps	yes	kettlebells	shoulders
+fedb:One-Arm_Kettlebell_Swings	One-Arm Kettlebell Swings	weight+reps	yes	kettlebells	hamstrings
+fedb:One-Arm_Long_Bar_Row	One-Arm Long Bar Row	weight+reps	yes	barbell	middle back
+fedb:One-Arm_Medicine_Ball_Slam	One-Arm Medicine Ball Slam	weight+reps	yes	medicine ball	abdominals
+fedb:One-Arm_Open_Palm_Kettlebell_Clean	One-Arm Open Palm Kettlebell Clean	weight+reps	yes	kettlebells	hamstrings
+fedb:One-Arm_Overhead_Kettlebell_Squats	One-Arm Overhead Kettlebell Squats	weight+reps	yes	kettlebells	quadriceps
+fedb:One-Arm_Side_Deadlift	One-Arm Side Deadlift	weight+reps	yes	barbell	quadriceps
+fedb:One-Arm_Side_Laterals	One-Arm Side Laterals	weight+reps	yes	dumbbell	shoulders
+fedb:One-Legged_Cable_Kickback	One-Legged Cable Kickback	weight+reps	yes	cable	glutes
+fedb:Open_Palm_Kettlebell_Clean	Open Palm Kettlebell Clean	weight+reps		kettlebells	hamstrings
+fedb:Otis-Up	Otis-Up	weight+reps		other	abdominals
+fedb:Overhead_Cable_Curl	Overhead Cable Curl	weight+reps		cable	biceps
+fedb:Overhead_Lat	Overhead Lat	time		other	lats
+fedb:Overhead_Slam	Overhead Slam	reps		medicine ball	lats
+fedb:Overhead_Squat	Overhead Squat	weight+reps		barbell	quadriceps
+fedb:Overhead_Stretch	Overhead Stretch	time		body only	abdominals
+fedb:Overhead_Triceps	Overhead Triceps	time		body only	triceps
+fedb:Pallof_Press	Pallof Press	weight+reps		cable	abdominals
+fedb:Pallof_Press_With_Rotation	Pallof Press With Rotation	weight+reps		cable	abdominals
+fedb:Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench	Palms-Down Dumbbell Wrist Curl Over A Bench	weight+reps		dumbbell	forearms
+fedb:Palms-Down_Wrist_Curl_Over_A_Bench	Palms-Down Wrist Curl Over A Bench	weight+reps		barbell	forearms
+fedb:Palms-Up_Barbell_Wrist_Curl_Over_A_Bench	Palms-Up Barbell Wrist Curl Over A Bench	weight+reps		barbell	forearms
+fedb:Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench	Palms-Up Dumbbell Wrist Curl Over A Bench	weight+reps		dumbbell	forearms
+fedb:Parallel_Bar_Dip	Parallel Bar Dip	weight+reps		other	triceps
+fedb:Pelvic_Tilt_Into_Bridge	Pelvic Tilt Into Bridge	time		body only	lower back
+fedb:Peroneals_Stretch	Peroneals Stretch	time		other	calves
+fedb:Peroneals-SMR	Peroneals-SMR	time		foam roll	calves
+fedb:Physioball_Hip_Bridge	Physioball Hip Bridge	weight+reps		exercise ball	glutes
+fedb:Pin_Presses	Pin Presses	weight+reps		barbell	triceps
+fedb:Piriformis-SMR	Piriformis-SMR	time		foam roll	glutes
+fedb:Plank	Plank	time		body only	abdominals
+fedb:Plate_Pinch	Plate Pinch	weight+reps		other	forearms
+fedb:Plate_Twist	Plate Twist	weight+reps		other	abdominals
+fedb:Platform_Hamstring_Slides	Platform Hamstring Slides	weight+reps		other	hamstrings
+fedb:Plie_Dumbbell_Squat	Plie Dumbbell Squat	weight+reps		dumbbell	quadriceps
+fedb:Plyo_Kettlebell_Pushups	Plyo Kettlebell Pushups	weight+reps		kettlebells	chest
+fedb:Plyo_Push-up	Plyo Push-up	reps		body only	chest
+fedb:Posterior_Tibialis_Stretch	Posterior Tibialis Stretch	time		other	calves
+fedb:Power_Clean	Power Clean	weight+reps		barbell	hamstrings
+fedb:Power_Clean_from_Blocks	Power Clean from Blocks	weight+reps		barbell	hamstrings
+fedb:Power_Jerk	Power Jerk	weight+reps		barbell	quadriceps
+fedb:Power_Partials	Power Partials	weight+reps		dumbbell	shoulders
+fedb:Power_Snatch	Power Snatch	weight+reps		barbell	hamstrings
+fedb:Power_Snatch_from_Blocks	Power Snatch from Blocks	weight+reps		barbell	quadriceps
+fedb:Power_Stairs	Power Stairs	weight+reps		other	hamstrings
+fedb:Preacher_Curl	Preacher Curl	weight+reps		barbell	biceps
+fedb:Preacher_Hammer_Dumbbell_Curl	Preacher Hammer Dumbbell Curl	weight+reps		dumbbell	biceps
+fedb:Press_Sit-Up	Press Sit-Up	weight+reps		barbell	abdominals
+fedb:Prone_Manual_Hamstring	Prone Manual Hamstring	reps		body only	hamstrings
+fedb:Prowler_Sprint	Prowler Sprint	time+distance		other	hamstrings
+fedb:Pull_Through	Pull Through	weight+reps		cable	glutes
+fedb:Pullups	Pullups	reps		body only	lats
+fedb:Push_Press	Push Press	weight+reps		barbell	shoulders
+fedb:Push_Press_-_Behind_the_Neck	Push Press - Behind the Neck	weight+reps		barbell	shoulders
+fedb:Push_Up_to_Side_Plank	Push Up to Side Plank	time	yes	body only	chest
+fedb:Push-Up_Wide	Push-Up Wide	reps		body only	chest
+fedb:Push-Ups_-_Close_Triceps_Position	Push-Ups - Close Triceps Position	reps		body only	triceps
+fedb:Push-Ups_With_Feet_Elevated	Push-Ups With Feet Elevated	reps		body only	chest
+fedb:Push-Ups_With_Feet_On_An_Exercise_Ball	Push-Ups With Feet On An Exercise Ball	weight+reps		exercise ball	chest
+fedb:Pushups	Pushups	reps		body only	chest
+fedb:Pushups_Close_and_Wide_Hand_Positions	Pushups (Close and Wide Hand Positions)	reps		body only	chest
+fedb:Pyramid	Pyramid	time		exercise ball	lower back
+fedb:Quad_Stretch	Quad Stretch	time		other	quadriceps
+fedb:Quadriceps-SMR	Quadriceps-SMR	time		foam roll	quadriceps
+fedb:Quick_Leap	Quick Leap	reps		other	quadriceps
+fedb:Rack_Delivery	Rack Delivery	weight+reps		barbell	shoulders
+fedb:Rack_Pull_with_Bands	Rack Pull with Bands	weight+reps		barbell	lower back
+fedb:Rack_Pulls	Rack Pulls	weight+reps		barbell	lower back
+fedb:Rear_Leg_Raises	Rear Leg Raises	time		body only	quadriceps
+fedb:Recumbent_Bike	Recumbent Bike	time+distance		machine	quadriceps
+fedb:Return_Push_from_Stance	Return Push from Stance	reps		medicine ball	shoulders
+fedb:Reverse_Band_Bench_Press	Reverse Band Bench Press	weight+reps		barbell	triceps
+fedb:Reverse_Band_Box_Squat	Reverse Band Box Squat	weight+reps		barbell	quadriceps
+fedb:Reverse_Band_Deadlift	Reverse Band Deadlift	weight+reps		barbell	lower back
+fedb:Reverse_Band_Power_Squat	Reverse Band Power Squat	weight+reps		barbell	quadriceps
+fedb:Reverse_Band_Sumo_Deadlift	Reverse Band Sumo Deadlift	weight+reps		barbell	hamstrings
+fedb:Reverse_Barbell_Curl	Reverse Barbell Curl	weight+reps		barbell	biceps
+fedb:Reverse_Barbell_Preacher_Curls	Reverse Barbell Preacher Curls	weight+reps		e-z curl bar	biceps
+fedb:Reverse_Cable_Curl	Reverse Cable Curl	weight+reps		cable	biceps
+fedb:Reverse_Crunch	Reverse Crunch	reps		body only	abdominals
+fedb:Reverse_Flyes	Reverse Flyes	weight+reps		dumbbell	shoulders
+fedb:Reverse_Flyes_With_External_Rotation	Reverse Flyes With External Rotation	weight+reps		dumbbell	shoulders
+fedb:Reverse_Grip_Bent-Over_Rows	Reverse Grip Bent-Over Rows	weight+reps		barbell	middle back
+fedb:Reverse_Grip_Triceps_Pushdown	Reverse Grip Triceps Pushdown	weight+reps		cable	triceps
+fedb:Reverse_Hyperextension	Reverse Hyperextension	weight+reps		machine	hamstrings
+fedb:Reverse_Machine_Flyes	Reverse Machine Flyes	weight+reps		machine	shoulders
+fedb:Reverse_Plate_Curls	Reverse Plate Curls	weight+reps		other	biceps
+fedb:Reverse_Triceps_Bench_Press	Reverse Triceps Bench Press	weight+reps		barbell	triceps
+fedb:Rhomboids-SMR	Rhomboids-SMR	time		foam roll	middle back
+fedb:Rickshaw_Carry	Rickshaw Carry	weight+distance		other	forearms
+fedb:Rickshaw_Deadlift	Rickshaw Deadlift	weight+reps		other	quadriceps
+fedb:Ring_Dips	Ring Dips	weight+reps		other	triceps
+fedb:Rocket_Jump	Rocket Jump	reps		body only	quadriceps
+fedb:Rocking_Standing_Calf_Raise	Rocking Standing Calf Raise	weight+reps		barbell	calves
+fedb:Rocky_Pull-Ups_Pulldowns	Rocky Pull-Ups/Pulldowns	weight+reps		other	lats
+fedb:Romanian_Deadlift	Romanian Deadlift	weight+reps		barbell	hamstrings
+fedb:Romanian_Deadlift_from_Deficit	Romanian Deadlift from Deficit	weight+reps		barbell	hamstrings
+fedb:Rope_Climb	Rope Climb	weight+reps		other	lats
+fedb:Rope_Crunch	Rope Crunch	weight+reps		cable	abdominals
+fedb:Rope_Jumping	Rope Jumping	time+distance		other	quadriceps
+fedb:Rope_Straight-Arm_Pulldown	Rope Straight-Arm Pulldown	weight+reps		cable	lats
+fedb:Round_The_World_Shoulder_Stretch	Round The World Shoulder Stretch	time		other	shoulders
+fedb:Rowing_On_Water	Rowing, On Water	time+distance		other	lats
+fedb:Rowing_Stationary	Rowing, Stationary	time+distance		machine	quadriceps
+fedb:Runners_Stretch	Runner's Stretch	time		body only	hamstrings
+fedb:Running_Treadmill	Running, Treadmill	time+distance		machine	quadriceps
+fedb:Russian_Twist	Russian Twist	reps		body only	abdominals
+fedb:Sandbag_Load	Sandbag Load	weight+reps		other	quadriceps
+fedb:Scapular_Pull-Up	Scapular Pull-Up	reps		body only	traps
+fedb:Scissor_Kick	Scissor Kick	time		body only	abdominals
+fedb:Scissors_Jump	Scissors Jump	reps		body only	quadriceps
+fedb:Seated_Band_Hamstring_Curl	Seated Band Hamstring Curl	weight+reps		other	hamstrings
+fedb:Seated_Barbell_Military_Press	Seated Barbell Military Press	weight+reps		barbell	shoulders
+fedb:Seated_Barbell_Twist	Seated Barbell Twist	weight+reps		barbell	abdominals
+fedb:Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension	Seated Bent-Over One-Arm Dumbbell Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:Seated_Bent-Over_Rear_Delt_Raise	Seated Bent-Over Rear Delt Raise	weight+reps		dumbbell	shoulders
+fedb:Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension	Seated Bent-Over Two-Arm Dumbbell Triceps Extension	weight+reps		dumbbell	triceps
+fedb:Seated_Biceps	Seated Biceps	time		body only	biceps
+fedb:Seated_Cable_Rows	Seated Cable Rows	weight+reps		cable	middle back
+fedb:Seated_Cable_Shoulder_Press	Seated Cable Shoulder Press	weight+reps		cable	shoulders
+fedb:Seated_Calf_Raise	Seated Calf Raise	weight+reps		machine	calves
+fedb:Seated_Calf_Stretch	Seated Calf Stretch	time		body only	calves
+fedb:Seated_Close-Grip_Concentration_Barbell_Curl	Seated Close-Grip Concentration Barbell Curl	weight+reps		barbell	biceps
+fedb:Seated_Dumbbell_Curl	Seated Dumbbell Curl	weight+reps		dumbbell	biceps
+fedb:Seated_Dumbbell_Inner_Biceps_Curl	Seated Dumbbell Inner Biceps Curl	weight+reps		dumbbell	biceps
+fedb:Seated_Dumbbell_Palms-Down_Wrist_Curl	Seated Dumbbell Palms-Down Wrist Curl	weight+reps		dumbbell	forearms
+fedb:Seated_Dumbbell_Palms-Up_Wrist_Curl	Seated Dumbbell Palms-Up Wrist Curl	weight+reps		dumbbell	forearms
+fedb:Seated_Dumbbell_Press	Seated Dumbbell Press	weight+reps		dumbbell	shoulders
+fedb:Seated_Flat_Bench_Leg_Pull-In	Seated Flat Bench Leg Pull-In	reps		body only	abdominals
+fedb:Seated_Floor_Hamstring_Stretch	Seated Floor Hamstring Stretch	time		body only	hamstrings
+fedb:Seated_Front_Deltoid	Seated Front Deltoid	time		body only	shoulders
+fedb:Seated_Glute	Seated Glute	time		body only	glutes
+fedb:Seated_Good_Mornings	Seated Good Mornings	weight+reps		barbell	lower back
+fedb:Seated_Hamstring	Seated Hamstring	time		body only	hamstrings
+fedb:Seated_Hamstring_and_Calf_Stretch	Seated Hamstring and Calf Stretch	time		other	hamstrings
+fedb:Seated_Head_Harness_Neck_Resistance	Seated Head Harness Neck Resistance	weight+reps		other	neck
+fedb:Seated_Leg_Curl	Seated Leg Curl	weight+reps		machine	hamstrings
+fedb:Seated_Leg_Tucks	Seated Leg Tucks	reps		body only	abdominals
+fedb:Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl	Seated One-Arm Dumbbell Palms-Down Wrist Curl	weight+reps	yes	dumbbell	forearms
+fedb:Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl	Seated One-Arm Dumbbell Palms-Up Wrist Curl	weight+reps	yes	dumbbell	forearms
+fedb:Seated_One-arm_Cable_Pulley_Rows	Seated One-arm Cable Pulley Rows	weight+reps	yes	cable	middle back
+fedb:Seated_Overhead_Stretch	Seated Overhead Stretch	time		body only	abdominals
+fedb:Seated_Palm-Up_Barbell_Wrist_Curl	Seated Palm-Up Barbell Wrist Curl	weight+reps		barbell	forearms
+fedb:Seated_Palms-Down_Barbell_Wrist_Curl	Seated Palms-Down Barbell Wrist Curl	weight+reps		barbell	forearms
+fedb:Seated_Side_Lateral_Raise	Seated Side Lateral Raise	weight+reps		dumbbell	shoulders
+fedb:Seated_Triceps_Press	Seated Triceps Press	weight+reps		dumbbell	triceps
+fedb:Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl	Seated Two-Arm Palms-Up Low-Pulley Wrist Curl	weight+reps		cable	forearms
+fedb:See-Saw_Press_Alternating_Side_Press	See-Saw Press (Alternating Side Press)	weight+reps		dumbbell	shoulders
+fedb:Shadow_Boxing	Shadow Boxing	time+distance		body only	shoulders
+fedb:Shotgun_Row	Shotgun Row	weight+reps		cable	lats
+fedb:Shoulder_Circles	Shoulder Circles	time		body only	shoulders
+fedb:Shoulder_Press_-_With_Bands	Shoulder Press - With Bands	weight+reps		bands	shoulders
+fedb:Shoulder_Raise	Shoulder Raise	time		body only	shoulders
+fedb:Shoulder_Stretch	Shoulder Stretch	time		body only	shoulders
+fedb:Side_Bridge	Side Bridge	reps		body only	abdominals
+fedb:Side_Hop-Sprint	Side Hop-Sprint	distance		other	quadriceps
+fedb:Side_Jackknife	Side Jackknife	reps		body only	abdominals
+fedb:Side_Lateral_Raise	Side Lateral Raise	weight+reps		dumbbell	shoulders
+fedb:Side_Laterals_to_Front_Raise	Side Laterals to Front Raise	weight+reps		dumbbell	shoulders
+fedb:Side_Leg_Raises	Side Leg Raises	time		body only	adductors
+fedb:Side_Lying_Groin_Stretch	Side Lying Groin Stretch	time		body only	adductors
+fedb:Side_Neck_Stretch	Side Neck Stretch	time		body only	neck
+fedb:Side_Standing_Long_Jump	Side Standing Long Jump	reps		body only	quadriceps
+fedb:Side_To_Side_Chins	Side To Side Chins	weight+reps		other	lats
+fedb:Side_Wrist_Pull	Side Wrist Pull	time		body only	shoulders
+fedb:Side_to_Side_Box_Shuffle	Side to Side Box Shuffle	reps		other	quadriceps
+fedb:Side-Lying_Floor_Stretch	Side-Lying Floor Stretch	time		body only	lats
+fedb:Single_Dumbbell_Raise	Single Dumbbell Raise	weight+reps	yes	dumbbell	shoulders
+fedb:Single_Leg_Butt_Kick	Single Leg Butt Kick	reps	yes	body only	quadriceps
+fedb:Single_Leg_Glute_Bridge	Single Leg Glute Bridge	reps	yes	body only	glutes
+fedb:Single_Leg_Push-off	Single Leg Push-off	reps	yes	other	quadriceps
+fedb:Single-Arm_Cable_Crossover	Single-Arm Cable Crossover	weight+reps	yes	cable	chest
+fedb:Single-Arm_Linear_Jammer	Single-Arm Linear Jammer	weight+reps	yes	barbell	shoulders
+fedb:Single-Arm_Push-Up	Single-Arm Push-Up	reps	yes	body only	chest
+fedb:Single-Cone_Sprint_Drill	Single-Cone Sprint Drill	distance	yes	other	quadriceps
+fedb:Single-Leg_High_Box_Squat	Single-Leg High Box Squat	weight+reps	yes	other	quadriceps
+fedb:Single-Leg_Hop_Progression	Single-Leg Hop Progression	reps	yes	other	quadriceps
+fedb:Single-Leg_Lateral_Hop	Single-Leg Lateral Hop	reps	yes	other	quadriceps
+fedb:Single-Leg_Leg_Extension	Single-Leg Leg Extension	weight+reps	yes	machine	quadriceps
+fedb:Single-Leg_Stride_Jump	Single-Leg Stride Jump	reps	yes	other	quadriceps
+fedb:Sit_Squats	Sit Squats	time		body only	quadriceps
+fedb:Sit-Up	Sit-Up	reps		body only	abdominals
+fedb:Skating	Skating	time+distance		other	quadriceps
+fedb:Sled_Drag_-_Harness	Sled Drag - Harness	weight+distance		other	quadriceps
+fedb:Sled_Overhead_Backward_Walk	Sled Overhead Backward Walk	weight+distance		other	shoulders
+fedb:Sled_Overhead_Triceps_Extension	Sled Overhead Triceps Extension	weight+distance		other	triceps
+fedb:Sled_Push	Sled Push	weight+distance		other	quadriceps
+fedb:Sled_Reverse_Flye	Sled Reverse Flye	weight+distance		other	shoulders
+fedb:Sled_Row	Sled Row	weight+distance		other	middle back
+fedb:Sledgehammer_Swings	Sledgehammer Swings	weight+distance		other	abdominals
+fedb:Smith_Incline_Shoulder_Raise	Smith Incline Shoulder Raise	weight+reps		barbell	shoulders
+fedb:Smith_Machine_Behind_the_Back_Shrug	Smith Machine Behind the Back Shrug	weight+reps		machine	traps
+fedb:Smith_Machine_Bench_Press	Smith Machine Bench Press	weight+reps		machine	chest
+fedb:Smith_Machine_Bent_Over_Row	Smith Machine Bent Over Row	weight+reps		machine	middle back
+fedb:Smith_Machine_Calf_Raise	Smith Machine Calf Raise	weight+reps		machine	calves
+fedb:Smith_Machine_Close-Grip_Bench_Press	Smith Machine Close-Grip Bench Press	weight+reps		machine	triceps
+fedb:Smith_Machine_Decline_Press	Smith Machine Decline Press	weight+reps		machine	chest
+fedb:Smith_Machine_Hang_Power_Clean	Smith Machine Hang Power Clean	time		machine	hamstrings
+fedb:Smith_Machine_Hip_Raise	Smith Machine Hip Raise	weight+reps		machine	abdominals
+fedb:Smith_Machine_Incline_Bench_Press	Smith Machine Incline Bench Press	weight+reps		machine	chest
+fedb:Smith_Machine_Leg_Press	Smith Machine Leg Press	weight+reps		machine	quadriceps
+fedb:Smith_Machine_One-Arm_Upright_Row	Smith Machine One-Arm Upright Row	weight+reps	yes	machine	shoulders
+fedb:Smith_Machine_Overhead_Shoulder_Press	Smith Machine Overhead Shoulder Press	weight+reps		machine	shoulders
+fedb:Smith_Machine_Pistol_Squat	Smith Machine Pistol Squat	weight+reps		machine	quadriceps
+fedb:Smith_Machine_Reverse_Calf_Raises	Smith Machine Reverse Calf Raises	weight+reps		machine	calves
+fedb:Smith_Machine_Squat	Smith Machine Squat	weight+reps		machine	quadriceps
+fedb:Smith_Machine_Stiff-Legged_Deadlift	Smith Machine Stiff-Legged Deadlift	weight+reps		machine	hamstrings
+fedb:Smith_Machine_Upright_Row	Smith Machine Upright Row	weight+reps		machine	traps
+fedb:Smith_Single-Leg_Split_Squat	Smith Single-Leg Split Squat	weight+reps	yes	machine	quadriceps
+fedb:Snatch	Snatch	weight+reps		barbell	quadriceps
+fedb:Snatch_Balance	Snatch Balance	weight+reps		barbell	quadriceps
+fedb:Snatch_Deadlift	Snatch Deadlift	weight+reps		barbell	hamstrings
+fedb:Snatch_Pull	Snatch Pull	weight+reps		barbell	hamstrings
+fedb:Snatch_Shrug	Snatch Shrug	weight+reps		barbell	traps
+fedb:Snatch_from_Blocks	Snatch from Blocks	weight+reps		barbell	quadriceps
+fedb:Speed_Band_Overhead_Triceps	Speed Band Overhead Triceps	weight+reps		bands	triceps
+fedb:Speed_Box_Squat	Speed Box Squat	weight+reps		barbell	quadriceps
+fedb:Speed_Squats	Speed Squats	weight+reps		barbell	quadriceps
+fedb:Spell_Caster	Spell Caster	weight+reps		dumbbell	abdominals
+fedb:Spider_Crawl	Spider Crawl	reps		body only	abdominals
+fedb:Spider_Curl	Spider Curl	weight+reps		e-z curl bar	biceps
+fedb:Spinal_Stretch	Spinal Stretch	time		other	middle back
+fedb:Split_Clean	Split Clean	weight+reps		barbell	quadriceps
+fedb:Split_Jerk	Split Jerk	weight+reps		barbell	quadriceps
+fedb:Split_Jump	Split Jump	reps		body only	quadriceps
+fedb:Split_Snatch	Split Snatch	weight+reps		barbell	hamstrings
+fedb:Split_Squat_with_Dumbbells	Split Squat with Dumbbells	weight+reps		dumbbell	quadriceps
+fedb:Split_Squats	Split Squats	time		body only	hamstrings
+fedb:Squat_Jerk	Squat Jerk	weight+reps		barbell	quadriceps
+fedb:Squat_with_Bands	Squat with Bands	weight+reps		barbell	quadriceps
+fedb:Squat_with_Chains	Squat with Chains	weight+reps		barbell	quadriceps
+fedb:Squat_with_Plate_Movers	Squat with Plate Movers	weight+reps		barbell	quadriceps
+fedb:Squats_-_With_Bands	Squats - With Bands	weight+reps		bands	quadriceps
+fedb:Stairmaster	Stairmaster	time+distance		machine	quadriceps
+fedb:Standing_Alternating_Dumbbell_Press	Standing Alternating Dumbbell Press	weight+reps		dumbbell	shoulders
+fedb:Standing_Barbell_Calf_Raise	Standing Barbell Calf Raise	weight+reps		barbell	calves
+fedb:Standing_Barbell_Press_Behind_Neck	Standing Barbell Press Behind Neck	weight+reps		barbell	shoulders
+fedb:Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension	Standing Bent-Over One-Arm Dumbbell Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension	Standing Bent-Over Two-Arm Dumbbell Triceps Extension	weight+reps		dumbbell	triceps
+fedb:Standing_Biceps_Cable_Curl	Standing Biceps Cable Curl	weight+reps		cable	biceps
+fedb:Standing_Biceps_Stretch	Standing Biceps Stretch	time		other	biceps
+fedb:Standing_Bradford_Press	Standing Bradford Press	weight+reps		barbell	shoulders
+fedb:Standing_Cable_Chest_Press	Standing Cable Chest Press	weight+reps		cable	chest
+fedb:Standing_Cable_Lift	Standing Cable Lift	weight+reps		cable	abdominals
+fedb:Standing_Cable_Wood_Chop	Standing Cable Wood Chop	weight+reps		cable	abdominals
+fedb:Standing_Calf_Raises	Standing Calf Raises	weight+reps		machine	calves
+fedb:Standing_Concentration_Curl	Standing Concentration Curl	weight+reps		dumbbell	biceps
+fedb:Standing_Dumbbell_Calf_Raise	Standing Dumbbell Calf Raise	weight+reps		dumbbell	calves
+fedb:Standing_Dumbbell_Press	Standing Dumbbell Press	weight+reps		dumbbell	shoulders
+fedb:Standing_Dumbbell_Reverse_Curl	Standing Dumbbell Reverse Curl	weight+reps		dumbbell	biceps
+fedb:Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head	Standing Dumbbell Straight-Arm Front Delt Raise Above Head	weight+reps		dumbbell	shoulders
+fedb:Standing_Dumbbell_Triceps_Extension	Standing Dumbbell Triceps Extension	weight+reps		dumbbell	triceps
+fedb:Standing_Dumbbell_Upright_Row	Standing Dumbbell Upright Row	weight+reps		dumbbell	traps
+fedb:Standing_Elevated_Quad_Stretch	Standing Elevated Quad Stretch	time		other	quadriceps
+fedb:Standing_Front_Barbell_Raise_Over_Head	Standing Front Barbell Raise Over Head	weight+reps		barbell	shoulders
+fedb:Standing_Gastrocnemius_Calf_Stretch	Standing Gastrocnemius Calf Stretch	time		other	calves
+fedb:Standing_Hamstring_and_Calf_Stretch	Standing Hamstring and Calf Stretch	time		other	hamstrings
+fedb:Standing_Hip_Circles	Standing Hip Circles	time		body only	abductors
+fedb:Standing_Hip_Flexors	Standing Hip Flexors	time		body only	quadriceps
+fedb:Standing_Inner-Biceps_Curl	Standing Inner-Biceps Curl	weight+reps		dumbbell	biceps
+fedb:Standing_Lateral_Stretch	Standing Lateral Stretch	time		body only	abdominals
+fedb:Standing_Leg_Curl	Standing Leg Curl	weight+reps		machine	hamstrings
+fedb:Standing_Long_Jump	Standing Long Jump	reps		body only	quadriceps
+fedb:Standing_Low-Pulley_Deltoid_Raise	Standing Low-Pulley Deltoid Raise	weight+reps		cable	shoulders
+fedb:Standing_Low-Pulley_One-Arm_Triceps_Extension	Standing Low-Pulley One-Arm Triceps Extension	weight+reps	yes	cable	triceps
+fedb:Standing_Military_Press	Standing Military Press	weight+reps		barbell	shoulders
+fedb:Standing_Olympic_Plate_Hand_Squeeze	Standing Olympic Plate Hand Squeeze	weight+reps		other	forearms
+fedb:Standing_One-Arm_Cable_Curl	Standing One-Arm Cable Curl	weight+reps	yes	cable	biceps
+fedb:Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench	Standing One-Arm Dumbbell Curl Over Incline Bench	weight+reps	yes	dumbbell	biceps
+fedb:Standing_One-Arm_Dumbbell_Triceps_Extension	Standing One-Arm Dumbbell Triceps Extension	weight+reps	yes	dumbbell	triceps
+fedb:Standing_Overhead_Barbell_Triceps_Extension	Standing Overhead Barbell Triceps Extension	weight+reps		barbell	triceps
+fedb:Standing_Palm-In_One-Arm_Dumbbell_Press	Standing Palm-In One-Arm Dumbbell Press	weight+reps	yes	dumbbell	shoulders
+fedb:Standing_Palms-In_Dumbbell_Press	Standing Palms-In Dumbbell Press	weight+reps		dumbbell	shoulders
+fedb:Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl	Standing Palms-Up Barbell Behind The Back Wrist Curl	weight+reps		barbell	forearms
+fedb:Standing_Pelvic_Tilt	Standing Pelvic Tilt	time		body only	lower back
+fedb:Standing_Rope_Crunch	Standing Rope Crunch	weight+reps		cable	abdominals
+fedb:Standing_Soleus_And_Achilles_Stretch	Standing Soleus And Achilles Stretch	time		body only	calves
+fedb:Standing_Toe_Touches	Standing Toe Touches	time		body only	hamstrings
+fedb:Standing_Towel_Triceps_Extension	Standing Towel Triceps Extension	reps		body only	triceps
+fedb:Standing_Two-Arm_Overhead_Throw	Standing Two-Arm Overhead Throw	reps		medicine ball	shoulders
+fedb:Star_Jump	Star Jump	reps		body only	quadriceps
+fedb:Step_Mill	Step Mill	time+distance		machine	quadriceps
+fedb:Step-up_with_Knee_Raise	Step-up with Knee Raise	reps		body only	glutes
+fedb:Stiff_Leg_Barbell_Good_Morning	Stiff Leg Barbell Good Morning	weight+reps		barbell	lower back
+fedb:Stiff-Legged_Barbell_Deadlift	Stiff-Legged Barbell Deadlift	weight+reps		barbell	hamstrings
+fedb:Stiff-Legged_Dumbbell_Deadlift	Stiff-Legged Dumbbell Deadlift	weight+reps		dumbbell	hamstrings
+fedb:Stomach_Vacuum	Stomach Vacuum	time		body only	abdominals
+fedb:Straight_Bar_Bench_Mid_Rows	Straight Bar Bench Mid Rows	weight+reps		barbell	middle back
+fedb:Straight_Raises_on_Incline_Bench	Straight Raises on Incline Bench	weight+reps		barbell	shoulders
+fedb:Straight-Arm_Dumbbell_Pullover	Straight-Arm Dumbbell Pullover	weight+reps		dumbbell	chest
+fedb:Straight-Arm_Pulldown	Straight-Arm Pulldown	weight+reps		cable	lats
+fedb:Stride_Jump_Crossover	Stride Jump Crossover	reps		other	quadriceps
+fedb:Sumo_Deadlift	Sumo Deadlift	weight+reps		barbell	hamstrings
+fedb:Sumo_Deadlift_with_Bands	Sumo Deadlift with Bands	weight+reps		barbell	hamstrings
+fedb:Sumo_Deadlift_with_Chains	Sumo Deadlift with Chains	weight+reps		barbell	hamstrings
+fedb:Superman	Superman	time		body only	lower back
+fedb:Supine_Chest_Throw	Supine Chest Throw	reps		medicine ball	triceps
+fedb:Supine_One-Arm_Overhead_Throw	Supine One-Arm Overhead Throw	reps	yes	medicine ball	abdominals
+fedb:Supine_Two-Arm_Overhead_Throw	Supine Two-Arm Overhead Throw	reps		medicine ball	abdominals
+fedb:Suspended_Fallout	Suspended Fallout	weight+reps		other	abdominals
+fedb:Suspended_Push-Up	Suspended Push-Up	weight+reps		other	chest
+fedb:Suspended_Reverse_Crunch	Suspended Reverse Crunch	weight+reps		other	abdominals
+fedb:Suspended_Row	Suspended Row	weight+reps		other	middle back
+fedb:Suspended_Split_Squat	Suspended Split Squat	weight+reps		other	quadriceps
+fedb:Svend_Press	Svend Press	weight+reps		other	chest
+fedb:Swimming_Backstroke	Swimming, Backstroke	time+distance		other	lats
+fedb:Swimming_Breaststroke	Swimming, Breaststroke	time+distance		other	chest
+fedb:Swimming_Butterfly	Swimming, Butterfly	time+distance		other	lats
+fedb:Swimming_Freestyle	Swimming, Freestyle	time+distance		other	lats
+fedb:T-Bar_Row_with_Handle	T-Bar Row with Handle	weight+reps		barbell	middle back
+fedb:Tate_Press	Tate Press	weight+reps		dumbbell	triceps
+fedb:The_Straddle	The Straddle	time		body only	hamstrings
+fedb:Thigh_Abductor	Thigh Abductor	weight+reps		machine	abductors
+fedb:Thigh_Adductor	Thigh Adductor	weight+reps		machine	adductors
+fedb:Tire_Flip	Tire Flip	weight+reps		other	quadriceps
+fedb:Toe_Touchers	Toe Touchers	time		body only	abdominals
+fedb:Torso_Rotation	Torso Rotation	time		exercise ball	abdominals
+fedb:Trail_Running_Walking	Trail Running/Walking	time+distance		body only	quadriceps
+fedb:Trap_Bar_Deadlift	Trap Bar Deadlift	weight+reps		other	quadriceps
+fedb:Tricep_Dumbbell_Kickback	Tricep Dumbbell Kickback	weight+reps		dumbbell	triceps
+fedb:Tricep_Side_Stretch	Tricep Side Stretch	time		body only	triceps
+fedb:Triceps_Overhead_Extension_with_Rope	Triceps Overhead Extension with Rope	weight+reps		cable	triceps
+fedb:Triceps_Pushdown	Triceps Pushdown	weight+reps		cable	triceps
+fedb:Triceps_Pushdown_-_Rope_Attachment	Triceps Pushdown - Rope Attachment	weight+reps		cable	triceps
+fedb:Triceps_Pushdown_-_V-Bar_Attachment	Triceps Pushdown - V-Bar Attachment	weight+reps		cable	triceps
+fedb:Triceps_Stretch	Triceps Stretch	time		body only	triceps
+fedb:Tuck_Crunch	Tuck Crunch	reps		body only	abdominals
+fedb:Two-Arm_Dumbbell_Preacher_Curl	Two-Arm Dumbbell Preacher Curl	weight+reps		dumbbell	biceps
+fedb:Two-Arm_Kettlebell_Clean	Two-Arm Kettlebell Clean	weight+reps		kettlebells	shoulders
+fedb:Two-Arm_Kettlebell_Jerk	Two-Arm Kettlebell Jerk	weight+reps		kettlebells	shoulders
+fedb:Two-Arm_Kettlebell_Military_Press	Two-Arm Kettlebell Military Press	weight+reps		kettlebells	shoulders
+fedb:Two-Arm_Kettlebell_Row	Two-Arm Kettlebell Row	weight+reps		kettlebells	middle back
+fedb:Underhand_Cable_Pulldowns	Underhand Cable Pulldowns	weight+reps		cable	lats
+fedb:Upper_Back_Stretch	Upper Back Stretch	time		body only	middle back
+fedb:Upper_Back-Leg_Grab	Upper Back-Leg Grab	time		body only	hamstrings
+fedb:Upright_Barbell_Row	Upright Barbell Row	weight+reps		barbell	shoulders
+fedb:Upright_Cable_Row	Upright Cable Row	weight+reps		cable	traps
+fedb:Upright_Row_-_With_Bands	Upright Row - With Bands	weight+reps		bands	traps
+fedb:Upward_Stretch	Upward Stretch	time		body only	shoulders
+fedb:V-Bar_Pulldown	V-Bar Pulldown	weight+reps		cable	lats
+fedb:V-Bar_Pullup	V-Bar Pullup	reps		body only	lats
+fedb:Vertical_Swing	Vertical Swing	reps		dumbbell	hamstrings
+fedb:Walking_Treadmill	Walking, Treadmill	time+distance		machine	quadriceps
+fedb:Weighted_Ball_Hyperextension	Weighted Ball Hyperextension	weight+reps		exercise ball	lower back
+fedb:Weighted_Ball_Side_Bend	Weighted Ball Side Bend	weight+reps		exercise ball	abdominals
+fedb:Weighted_Bench_Dip	Weighted Bench Dip	weight+reps		other	triceps
+fedb:Weighted_Crunches	Weighted Crunches	weight+reps		medicine ball	abdominals
+fedb:Weighted_Jump_Squat	Weighted Jump Squat	weight+reps		barbell	quadriceps
+fedb:Weighted_Pull_Ups	Weighted Pull Ups	weight+reps		other	lats
+fedb:Weighted_Sissy_Squat	Weighted Sissy Squat	weight+reps		barbell	quadriceps
+fedb:Weighted_Sit-Ups_-_With_Bands	Weighted Sit-Ups - With Bands	weight+reps		other	abdominals
+fedb:Weighted_Squat	Weighted Squat	weight+reps		other	quadriceps
+fedb:Wide_Stance_Barbell_Squat	Wide Stance Barbell Squat	weight+reps		barbell	quadriceps
+fedb:Wide_Stance_Stiff_Legs	Wide Stance Stiff Legs	weight+reps		barbell	hamstrings
+fedb:Wide-Grip_Barbell_Bench_Press	Wide-Grip Barbell Bench Press	weight+reps		barbell	chest
+fedb:Wide-Grip_Decline_Barbell_Bench_Press	Wide-Grip Decline Barbell Bench Press	weight+reps		barbell	chest
+fedb:Wide-Grip_Decline_Barbell_Pullover	Wide-Grip Decline Barbell Pullover	weight+reps		barbell	chest
+fedb:Wide-Grip_Lat_Pulldown	Wide-Grip Lat Pulldown	weight+reps		cable	lats
+fedb:Wide-Grip_Pulldown_Behind_The_Neck	Wide-Grip Pulldown Behind The Neck	weight+reps		cable	lats
+fedb:Wide-Grip_Rear_Pull-Up	Wide-Grip Rear Pull-Up	reps		body only	lats
+fedb:Wide-Grip_Standing_Barbell_Curl	Wide-Grip Standing Barbell Curl	weight+reps		barbell	biceps
+fedb:Wind_Sprints	Wind Sprints	distance		body only	abdominals
+fedb:Windmills	Windmills	time		body only	abductors
+fedb:Worlds_Greatest_Stretch	World's Greatest Stretch	time		body only	hamstrings
+fedb:Wrist_Circles	Wrist Circles	time		body only	forearms
+fedb:Wrist_Roller	Wrist Roller	weight+reps		other	forearms
+fedb:Wrist_Rotations_with_Straight_Bar	Wrist Rotations with Straight Bar	weight+reps		barbell	forearms
+fedb:Yoke_Walk	Yoke Walk	distance		other	quadriceps
+fedb:Zercher_Squats	Zercher Squats	weight+reps		barbell	quadriceps
+fedb:Zottman_Curl	Zottman Curl	weight+reps		dumbbell	biceps
+fedb:Zottman_Preacher_Curl	Zottman Preacher Curl	weight+reps		dumbbell	biceps
