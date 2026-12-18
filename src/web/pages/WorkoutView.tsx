@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
-import { RestTimer, fmtDuration, startRest, useNow } from '../components/RestTimer'
+import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
 import { SetInputs } from '../components/SetInputs'
 
 const fmt = (n: number) => String(+n.toFixed(2))
@@ -95,7 +95,10 @@ export default function WorkoutView() {
   const addExercise = useMutation({ mutationFn: (exerciseId: number) => api.post(`/workouts/${id}/exercises`, { exerciseId }), onSuccess: refetch })
   const delExercise = useMutation({ mutationFn: (weId: number) => api.del(`/workouts/exercises/${weId}`), onSuccess: refetch })
   const finish = useMutation({
-    mutationFn: (finished: boolean) => api.patch(`/workouts/${id}`, { finished }),
+    mutationFn: (finished: boolean) => {
+      if (finished) stopRest()
+      return api.patch(`/workouts/${id}`, { finished })
+    },
     onSuccess: () => {
       refetch()
       qc.invalidateQueries({ queryKey: ['workouts'] })
@@ -156,7 +159,11 @@ export default function WorkoutView() {
                   aria-label={s.completed ? 'Mark set not done' : 'Mark set done'}
                   onClick={() => {
                     patchSet(s.id, { completed: !s.completed }, true)
-                    if (!s.completed) startRest()
+                    if (s.completed) return
+                    // no rest after the workout's final set
+                    const remaining = all.filter((x) => !x.completed && x.id !== s.id).length
+                    if (remaining > 0) startRest()
+                    else stopRest()
                   }}
                 >
                   ✓
@@ -178,7 +185,7 @@ export default function WorkoutView() {
       <div className="row" style={{ marginTop: '1rem' }}>
         <button className="ghost" onClick={() => confirm('Delete this workout?') && remove.mutate()}>Delete workout</button>
       </div>
-      <RestTimer />
+      {!w.finishedAt && <RestTimer />}
     </section>
   )
 }

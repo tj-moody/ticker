@@ -27,6 +27,12 @@ export function startRest() {
   window.dispatchEvent(new Event('rest:start'))
 }
 
+/** Stop and hide the rest timer (e.g. workout finished). */
+export function stopRest() {
+  sessionStorage.removeItem(KEY_START)
+  window.dispatchEvent(new Event('rest:stop'))
+}
+
 /** Bar pinned to the bottom of the screen while resting after a set. */
 export function RestTimer() {
   const [start, setStart] = useState<number | null>(() => Number(sessionStorage.getItem(KEY_START)) || null)
@@ -39,8 +45,13 @@ export function RestTimer() {
       buzzed.current = false
       setStart(Number(sessionStorage.getItem(KEY_START)))
     }
+    const onStop = () => setStart(null)
     window.addEventListener('rest:start', onStart)
-    return () => window.removeEventListener('rest:start', onStart)
+    window.addEventListener('rest:stop', onStop)
+    return () => {
+      window.removeEventListener('rest:start', onStart)
+      window.removeEventListener('rest:stop', onStop)
+    }
   }, [])
 
   const elapsed = start ? (now - start) / 1000 : 0
