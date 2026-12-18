@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
-import { api, type Exercise } from '../api'
+import { useMemo, useState } from 'react'
+import { api, type Exercise, type WorkoutFull } from '../api'
 import { usePrefs } from '../units'
 
 const METRICS = [
@@ -120,13 +120,15 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
   const builtin = exercise != null && exercise.userId == null
   const isAdmin = usePrefs().data?.isAdmin ?? false
   const canEdit = !builtin || isAdmin
+  // New exercise: edited locally until Create. Existing exercise: the chips read
+  // straight from the query cache, updated optimistically on click, so there's
+  // one copy of the values and nothing to fall out of sync (no flicker).
   const [form, setForm] = useState<Partial<Exercise>>(
     exercise ?? { name: '', tracksWeight: true, tracksReps: true, tracksTime: false, tracksDistance: false, perSideDefault: false, longDistance: false },
   )
-  // pick up server-side changes
-  useEffect(() => {
-    if (exercise) setForm(exercise)
-  }, [exercise])
+  const v: Partial<Exercise> = exercise ?? form
+  const [name, setName] = useState(exercise?.name ?? '') // typed name, saved on blur / Enter
+
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['exercises'] })
     qc.invalidateQueries({ queryKey: ['workout'] }) // open workouts show the exercise too
@@ -135,36 +137,55 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
     refresh()
     onDone()
   }
-  const create = useMutation({ mutationFn: () => api.post('/exercises', form), onSuccess: done })
+  /** Write a change into every cached copy of this exercise, and stop in-flight reloads from overwriting it. */
+  const applyLocally = (p: Partial<Exercise>) => {
+    const id = exercise!.id
+    void qc.cancelQueries({ queryKey: ['exercises'] })
+    void qc.cancelQueries({ queryKey: ['workout'] })
+    qc.setQueryData<Exercise[]>(['exercises'], (list) => list?.map((e) => (e.id === id ? { ...e, ...p } : e)))
+    qc.setQueriesData<WorkoutFull>({ queryKey: ['workout'] }, (w) =>
+      w?.exercises
+        ? { ...w, exercises: w.exercises.map((we) => (we.exercise.id === id ? { ...we, exercise: { ...we.exercise, ...p } } : we)) }
+        : w,
+    )
+  }
+  const patchKey = ['exercise-patch', exercise?.id]
   const patch = useMutation({
+    mutationKey: patchKey,
     mutationFn: (p: Partial<Exercise>) => api.patch(`/exercises/${exercise!.id}`, p),
-    onSuccess: refresh,
+    onMutate: applyLocally,
+    // reload once the last of a burst of clicks has saved (or one failed, to show the real values again)
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey: patchKey }) <= 1) refresh()
+    },
   })
+  const create = useMutation({ mutationFn: () => api.post('/exercises', form), onSuccess: done })
   const hide = useMutation({
     mutationFn: (hidden: boolean) => api.put(`/exercises/${exercise!.id}/hidden`, { hidden }),
-    onSuccess: refresh,
+    onMutate: (hidden) => applyLocally({ hidden }),
+    onSettled: refresh,
   })
   const remove = useMutation({ mutationFn: () => api.del(`/exercises/${exercise!.id}`), onSuccess: done })
   const err = [create, patch, hide, remove].find((m) => m.error)?.error
 
   const update = (p: Partial<Exercise>) => {
     if (!canEdit) return
-    setForm({ ...form, ...p })
     if (exercise) patch.mutate(p)
+    else setForm({ ...form, ...p })
   }
   const saveName = () => {
-    const name = form.name?.trim()
-    if (!exercise || name === exercise.name) return
-    if (!name) return setForm({ ...form, name: exercise.name }) // never save a blank name
-    patch.mutate({ name })
+    if (!exercise) return
+    const trimmed = name.trim()
+    if (!trimmed) return setName(exercise.name) // never save a blank name
+    if (trimmed !== exercise.name) patch.mutate({ name: trimmed })
   }
 
   return (
     <div className="stack" style={{ padding: '8px 0' }}>
       <div className="row">
         <input
-          value={form.name ?? ''}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          value={exercise ? name : (form.name ?? '')}
+          onChange={(e) => (exercise ? setName(e.target.value) : setForm({ ...form, name: e.target.value }))}
           onBlur={saveName}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           placeholder="Name"
@@ -174,18 +195,18 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
       </div>
       <div className="row">
         {METRICS.map(([k, label]) => (
-          <button key={k} className={`chip${form[k] ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ [k]: !form[k] })}>
+          <button key={k} className={`chip${v[k] ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ [k]: !v[k] })}>
             {label}
           </button>
         ))}
-        <button className={`chip${form.perSideDefault ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ perSideDefault: !form.perSideDefault })}>
+        <button className={`chip${v.perSideDefault ? ' selected' : ''}`} disabled={!canEdit} onClick={() => update({ perSideDefault: !v.perSideDefault })}>
           per side
         </button>
-        {form.tracksDistance && (
+        {v.tracksDistance && (
           <button
-            className={`chip${form.longDistance ? ' selected' : ''}`}
+            className={`chip${v.longDistance ? ' selected' : ''}`}
             disabled={!canEdit}
-            onClick={() => update({ longDistance: !form.longDistance })}
+            onClick={() => update({ longDistance: !v.longDistance })}
             title="Show distance in km/mi instead of m/yd"
           >
             long distance
