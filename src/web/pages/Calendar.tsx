@@ -51,6 +51,7 @@ export default function Calendar() {
             'day',
             d.slice(0, 7) !== month && 'out',
             d === now && 'today',
+            logged.some((w) => w.finishedAt) && 'has-done',
             d === selected && 'selected',
             d >= now && (sched?.overridden || sched?.pausedAt) && 'changed',
           ]
@@ -149,7 +150,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
               {program.days.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           )}
-          <button className="chip small" onClick={() => start.mutate(logDay ? Number(logDay) : null)} disabled={start.isPending}>
+          <button className={`chip small${date === now ? ' primary' : ''}`} onClick={() => start.mutate(logDay ? Number(logDay) : null)} disabled={start.isPending}>
             {date === now ? 'Start workout' : 'Log workout for this day'}
           </button>
         </div>

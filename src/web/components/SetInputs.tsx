@@ -48,8 +48,8 @@ export function SetInputs({
       {e.tracksTime && field('durationSec', 's')}
       {mode === 'log' && e.tracksWeight && field('weight', units.weight, 'any')}
       {mode === 'plan' ? (
-        <button className={`chip${v.perSide ? ' selected' : ''}`} style={{ padding: '1px 8px' }} onClick={() => onChange({ ...v, perSide: !v.perSide })}>
-          /side
+        <button className={`side-toggle${v.perSide ? ' on' : ''}`} aria-pressed={v.perSide} title="Each side (unilateral)" onClick={() => onChange({ ...v, perSide: !v.perSide })}>
+          per side
         </button>
       ) : (
         v.perSide && <span className="dim">/side</span>

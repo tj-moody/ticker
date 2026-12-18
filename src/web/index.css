@@ -18,6 +18,10 @@
     --text: #37352f;
     --text-dim: #787774;
     --btn-hover: #efefed;
+    /* one accent, for "done" and the main action on a screen */
+    --accent: #176f45;
+    --accent-fg: #ffffff;
+    --accent-soft: #e7f4ec;
 }
 
 :root.dark {
@@ -39,6 +43,9 @@
     --text: #d4d4d2;
     --text-dim: #9b9a97;
     --btn-hover: #262625;
+    --accent: #3fb37a;
+    --accent-fg: #0f1a14;
+    --accent-soft: #1b2a21;
 }
 
 * {
@@ -325,6 +332,7 @@ tr.done td {
 
 .cal .today .date {
     font-weight: 700;
+    color: var(--accent);
 }
 
 .cal .date {
@@ -350,7 +358,10 @@ tr.done td {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    padding: 2px 0;
+    padding: 3px 6px;
+    margin: 0 -6px;
+    border-radius: 8px;
+    transition: background 0.2s;
 }
 
 .set-row.completed input {
@@ -380,9 +391,9 @@ button.check:hover {
 }
 
 button.check.on {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
 }
 
 .set-del {
@@ -417,12 +428,12 @@ button.chip.small {
 
 .rest-progress {
     height: 3px;
-    background: var(--text-dim);
+    background: var(--accent);
     transition: width 0.25s linear;
 }
 
 .rest-bar.done .rest-progress {
-    background: var(--text);
+    background: var(--series-4); /* rest is over: amber, time to go */
 }
 
 .rest-content {
@@ -620,4 +631,391 @@ span.legend-chip {
 .chip:disabled {
     cursor: default;
     opacity: 0.75;
+}
+
+/* ── accent ──────────────────────────────────────────────── */
+
+button.chip.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+}
+
+button.chip.primary:hover {
+    background: var(--accent);
+    filter: brightness(1.08);
+}
+
+.set-row.completed {
+    background: var(--accent-soft);
+    border-radius: 8px;
+}
+
+.cal .logged {
+    color: var(--accent) !important;
+}
+
+.cal .day.has-done {
+    background: var(--accent-soft);
+}
+
+/* workout progress under the header */
+.progress-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+}
+
+/* ── exercise images ────────────────────────────────────── */
+
+.ex-thumb {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: var(--row-hover);
+    cursor: zoom-in;
+    border: 1px solid var(--border);
+}
+
+.ex-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    max-width: 520px;
+}
+
+.ex-images img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--row-hover);
+    border: 1px solid var(--border);
+}
+
+.ex-images figcaption {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+/* ── plan editing ───────────────────────────────────────── */
+
+.day-card {
+    padding: 0;
+}
+
+.day-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.plan-row {
+    display: grid;
+    /* name column has a fixed width so the sets line up just after it, not at the far edge */
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.plan-row:hover {
+    background: var(--row-hover);
+}
+
+.plan-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.plan-name .ex-thumb {
+    width: 32px;
+    height: 32px;
+    cursor: default;
+}
+
+.plan-name span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.plan-add {
+    padding: 10px 14px;
+}
+
+.plan-add input {
+    width: 100%;
+    max-width: 320px;
+    border-style: dashed;
+}
+
+/* numbers that read as text until you touch them */
+.prescription input.num {
+    width: 3.2em;
+    padding: 2px 4px;
+    text-align: center;
+    border-color: transparent;
+    background: var(--row-hover);
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+}
+
+.plan-row:hover .prescription input.num {
+    background: var(--bg);
+}
+
+.prescription input.num:focus {
+    border-color: var(--text-dim);
+}
+
+.prescription input.num::-webkit-inner-spin-button,
+.prescription input.num::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.prescription .row {
+    gap: 4px;
+    flex-wrap: nowrap;
+}
+
+.prescription label.row {
+    gap: 3px;
+}
+
+.sets-expanded {
+    padding: 2px 0;
+}
+
+button.side-toggle {
+    font: inherit;
+    font-size: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 999px;
+    background: none;
+    color: var(--text-dim);
+    padding: 1px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+button.side-toggle.on {
+    border-style: solid;
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+button.icon-btn {
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+button.icon-btn:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+}
+
+/* ── schedule editing ───────────────────────────────────── */
+
+.segmented {
+    display: inline-flex;
+    justify-self: start;
+    align-self: flex-start;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 8px;
+    background: var(--row-hover);
+    border: 1px solid var(--border);
+}
+
+.segmented button {
+    font: inherit;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 14px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.segmented button.on {
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 6px;
+}
+
+.slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px 4px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    min-height: 56px;
+}
+
+.slot.rest {
+    border-color: var(--border);
+    background: none;
+}
+
+.slot-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+}
+
+.slot select {
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 0;
+    font-weight: 600;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+
+.slot.rest select {
+    font-weight: 400;
+    color: var(--text-dim);
+}
+
+.slot-remove {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    padding: 3px 5px;
+    border-radius: 4px;
+    opacity: 0;
+}
+
+.slot:hover .slot-remove,
+.slot-remove:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .slot-remove {
+        opacity: 1;
+    }
+}
+
+button.slot-add {
+    font: inherit;
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+    border-color: var(--border);
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+button.slot-add:hover {
+    color: var(--text);
+    background: var(--row-hover);
+}
+
+.preview-caption {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+}
+
+.week-preview {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    font-size: 12px;
+}
+
+.week-preview > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.week-preview > div > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.week-preview .rest > span:last-child {
+    color: var(--text-dim);
+}
+
+@media (max-width: 640px) {
+    .plan-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .plan-row .prescription {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding-left: 42px;
+    }
+
+    .plan-row .icon-btn {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .prescription input.num {
+        width: 3em;
+        padding: 4px;
+    }
+}
+
+button.add-chip {
+    font: inherit;
+    font-size: 12px;
+    padding: 2px 10px;
+    border: 1px dashed var(--text-dim);
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+}
+
+button.add-chip:hover {
+    border-style: solid;
+    background: var(--row-hover);
 }

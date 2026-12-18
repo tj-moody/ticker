@@ -35,30 +35,58 @@ export function SetsEditor<T extends SetValues>({
       onChange(Array.from({ length: count }, () => ({ ...template })))
     }
     return (
-      <div className="row">
-        <input className="num" type="number" min="1" value={sets.length} onChange={(e) => setCount(Number(e.target.value))} />
-        <span className="dim">sets ×</span>
+      <div className="row sets-compact">
+        <CountInput value={sets.length} onChange={setCount} />
+        <span className="dim">×</span>
         <SetInputs mode="plan" exercise={exercise} value={template} onChange={(v) => onChange(sets.map(() => ({ ...template, ...v })))} />
-        <button className="linklike" onClick={() => setExpanded(true)}>per set</button>
+        <button className="linklike dim small-text" onClick={() => setExpanded(true)} title="Different values for each set">vary</button>
       </div>
     )
   }
 
   return (
-    <div className="stack" style={{ gap: 4 }}>
+    <div className="stack sets-expanded" style={{ gap: 4 }}>
       {sets.map((s, j) => (
         <div className="row" key={j}>
-          <span className="dim" style={{ width: '1.5em' }}>{j + 1}</span>
+          <span className="dim small-text" style={{ width: '3.2em' }}>Set {j + 1}</span>
           <SetInputs mode="plan" exercise={exercise} value={s} onChange={(v) => onChange(sets.map((x, k) => (k === j ? { ...x, ...v } : x)))} />
-          <button className="linklike" onClick={() => onChange(sets.filter((_, k) => k !== j))}>×</button>
+          <button className="icon-btn" aria-label={`Remove set ${j + 1}`} onClick={() => onChange(sets.filter((_, k) => k !== j))}>×</button>
         </div>
       ))}
-      <div className="row">
-        <button className="linklike" onClick={() => onChange([...sets, { ...(sets.at(-1) ?? blank()) }])}>+ set</button>
+      <div className="row" style={{ gap: 16 }}>
+        <button className="add-chip" onClick={() => onChange([...sets, { ...(sets.at(-1) ?? blank()) }])}>+ set</button>
         {uniform && sets.length > 0 && (
-          <button className="linklike" onClick={() => setExpanded(false)}>collapse</button>
+          <button className="linklike dim small-text" onClick={() => setExpanded(false)} title="Back to one line for all sets">
+            ↑ same for all sets
+          </button>
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * Set count that can be cleared while typing (delete the 1, type 3): the
+ * text is local, and only whole numbers 1–50 are applied. Leaving the field
+ * empty puts the current count back.
+ */
+function CountInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null) // null = not editing, show `value`
+  return (
+    <input
+      className="num"
+      type="text"
+      inputMode="numeric"
+      aria-label="Sets"
+      value={text ?? String(value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => {
+        const t = e.target.value.replace(/\D/g, '').slice(0, 2)
+        setText(t)
+        const n = Number(t)
+        if (t && n >= 1) onChange(Math.min(50, n))
+      }}
+      onBlur={() => setText(null)}
+    />
   )
 }

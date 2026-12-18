@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { ExerciseHowTo, ExerciseThumb } from '../components/ExerciseImages'
 import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
 import { SetInputs } from '../components/SetInputs'
 import { toDisplay, usePrefs, useUnits, type Unit } from '../units'
@@ -62,6 +63,7 @@ export default function WorkoutView() {
   const now = useNow(1000)
   const units = useUnits()
   const [editing, setEditing] = useState<number | null>(null)
+  const [howTo, setHowTo] = useState<number | null>(null)
   const isAdmin = usePrefs().data?.isAdmin ?? false
 
   const send = (setId: number) => {
@@ -140,15 +142,21 @@ export default function WorkoutView() {
         {w.finishedAt ? (
           <button className="ghost" onClick={() => finish.mutate(false)}>Reopen</button>
         ) : (
-          <button className="chip" onClick={() => finish.mutate(true)}>Finish</button>
+          <button className="chip primary" onClick={() => finish.mutate(true)}>Finish</button>
         )}
       </div>
+      {all.length > 0 && (
+        <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={doneCount}>
+          <div className="progress-fill" style={{ width: `${(doneCount / all.length) * 100}%` }} />
+        </div>
+      )}
 
       {w.exercises.map((we) => {
         const exDone = we.sets.length > 0 && we.sets.every((s) => s.completed)
         return (
           <div key={we.id} className={`card stack exercise-card${exDone ? ' all-done' : ''}`} style={{ gap: 6 }}>
             <div className="row">
+              <ExerciseThumb exercise={we.exercise} onClick={() => setHowTo(howTo === we.id ? null : we.id)} />
               <strong>{we.exercise.name}</strong>
               <span style={{ marginLeft: 'auto' }} />
               {(we.exercise.userId != null || isAdmin) && (
@@ -158,6 +166,11 @@ export default function WorkoutView() {
               )}
               <button className="linklike" onClick={() => confirm(`Remove ${we.exercise.name}?`) && delExercise.mutate(we.id)}>remove</button>
             </div>
+            {howTo === we.id && (
+              <div className="foldout" style={{ padding: 10 }}>
+                <ExerciseHowTo exercise={we.exercise} />
+              </div>
+            )}
             {editing === we.id && (
               <div className="foldout">
                 <ExerciseForm key={we.exercise.id} exercise={we.exercise} onDone={() => setEditing(null)} />

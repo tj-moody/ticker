@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { api, type Exercise, type WorkoutFull } from '../api'
 import { usePrefs } from '../units'
+import { ExerciseHowTo } from '../components/ExerciseImages'
 
 const METRICS = [
   ['tracksWeight', 'weight'],
@@ -213,11 +214,7 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
           </button>
         )}
       </div>
-      {exercise && exercise.instructions.length > 0 && (
-        <ol className="dim" style={{ margin: 0, paddingLeft: '1.25rem' }}>
-          {exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}
-        </ol>
-      )}
+      {exercise && <ExerciseHowTo exercise={exercise} />}
       <div className="row">
         {exercise ? (
           <>
@@ -234,7 +231,7 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
           </>
         ) : (
           <>
-            <button className="chip" onClick={() => create.mutate()} disabled={create.isPending || !form.name?.trim()}>Create</button>
+            <button className="chip primary" onClick={() => create.mutate()} disabled={create.isPending || !form.name?.trim()}>Create</button>
             <button className="ghost" onClick={onDone}>Cancel</button>
           </>
         )}

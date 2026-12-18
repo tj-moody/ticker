@@ -32,7 +32,7 @@ export default function Log() {
         <div className="row">
           {planned.length === 0 && <span className="dim">Rest day.</span>}
           {planned.map((id) => (
-            <button key={id} className="chip" onClick={() => start.mutate(id)}>Start {dayName(id)}</button>
+            <button key={id} className="chip primary" onClick={() => start.mutate(id)}>Start {dayName(id)}</button>
           ))}
           <button className="ghost" onClick={() => start.mutate(null)}>Start empty workout</button>
         </div>
