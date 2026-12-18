@@ -246,7 +246,12 @@ input.num {
 
 .stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* never wider than the container */
     gap: 1rem;
+}
+
+.stack > * {
+    min-width: 0;
 }
 
 .card {
@@ -311,4 +316,153 @@ tr.done td {
 
 .cal .logged {
     font-weight: 500;
+}
+
+/* ── logging ────────────────────────────────────────────── */
+
+.small-text {
+    font-size: 12px;
+}
+
+.set-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 2px 0;
+}
+
+.set-row.completed input {
+    color: var(--text-dim);
+}
+
+.set-num {
+    width: 1.2em;
+    text-align: right;
+}
+
+button.check {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: none;
+    color: transparent;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button.check:hover {
+    color: var(--text-dim);
+}
+
+button.check.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+}
+
+.set-del {
+    margin-left: auto;
+    padding: 4px 8px;
+}
+
+.exercise-card.all-done {
+    opacity: 0.6;
+}
+
+button.chip.small {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+/* leave room for the rest bar */
+.workout {
+    padding-bottom: 4rem;
+}
+
+.rest-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--foldout-bg);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 10;
+}
+
+.rest-progress {
+    height: 3px;
+    background: var(--text-dim);
+    transition: width 0.25s linear;
+}
+
+.rest-bar.done .rest-progress {
+    background: var(--text);
+}
+
+.rest-content {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 8px 1.5rem;
+}
+
+.rest-time {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.rest-bar.done .rest-time {
+    color: var(--text);
+}
+
+/* ── phones ─────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+    body {
+        padding: calc(1rem + env(safe-area-inset-top)) 0.85rem 3rem;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    nav.tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        margin-bottom: 1rem;
+    }
+
+    /* 16px stops iOS zooming into focused inputs */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    input.num {
+        width: 4em;
+        padding: 6px 6px;
+    }
+
+    button.check {
+        width: 42px;
+        height: 42px;
+    }
+
+    .card {
+        padding: 10px 12px;
+    }
+
+    .rest-content {
+        padding: 8px 0.85rem;
+        flex-wrap: wrap;
+    }
 }

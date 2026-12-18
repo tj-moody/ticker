@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import {
@@ -48,15 +48,17 @@ async function ownSet(c: Ctx, id: number) {
   return row.s
 }
 
+type PrevSet = { reps: number | null; weight: number | null; durationSec: number | null; distanceM: number | null; perSide: boolean }
+
 /**
- * Weights from the most recent earlier session of this exercise, by set
- * position (completed sets only). Plans don't carry weight, so this is what
- * pre-fills a new workout.
+ * The most recent other session of this exercise on or before `date`
+ * (completed sets only). Feeds the "last time" line and, since plans don't
+ * carry weight, the weight pre-fill for new workouts.
  */
-async function lastWeights(c: Ctx, exerciseId: number, beforeWorkoutId: number): Promise<(number | null)[]> {
+async function lastSession(c: Ctx, exerciseId: number, workout: { id: number; date: string }) {
   const db = c.get('db')
   const [prev] = await db
-    .select({ weId: workoutExercises.id })
+    .select({ weId: workoutExercises.id, date: workouts.date })
     .from(workoutExercises)
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .innerJoin(loggedSets, eq(loggedSets.workoutExerciseId, workoutExercises.id))
@@ -64,22 +66,30 @@ async function lastWeights(c: Ctx, exerciseId: number, beforeWorkoutId: number):
       and(
         eq(workouts.userId, c.get('userId')),
         eq(workoutExercises.exerciseId, exerciseId),
-        ne(workouts.id, beforeWorkoutId),
+        ne(workouts.id, workout.id),
+        lte(workouts.date, workout.date),
         eq(loggedSets.completed, true),
       ),
     )
     .orderBy(desc(workouts.date), desc(workouts.id))
     .limit(1)
-  if (!prev) return []
-  const sets = await db
-    .select({ weight: loggedSets.weight })
+  if (!prev) return null
+  const sets: PrevSet[] = await db
+    .select({
+      reps: loggedSets.reps,
+      weight: loggedSets.weight,
+      durationSec: loggedSets.durationSec,
+      distanceM: loggedSets.distanceM,
+      perSide: loggedSets.perSide,
+    })
     .from(loggedSets)
     .where(and(eq(loggedSets.workoutExerciseId, prev.weId), eq(loggedSets.completed, true)))
     .orderBy(asc(loggedSets.position))
-  return sets.map((s) => s.weight)
+  return { date: prev.date, sets }
 }
 
-const weightAt = (prev: (number | null)[], i: number) => (prev.length ? prev[Math.min(i, prev.length - 1)] : null)
+const weightAt = (prev: { sets: PrevSet[] } | null, i: number) =>
+  prev?.sets.length ? prev.sets[Math.min(i, prev.sets.length - 1)].weight : null
 
 async function loadWorkout(c: Ctx, id: number) {
   const db = c.get('db')
@@ -94,12 +104,14 @@ async function loadWorkout(c: Ctx, id: number) {
   const sets = ids.length
     ? await db.select().from(loggedSets).where(inArray(loggedSets.workoutExerciseId, ids)).orderBy(asc(loggedSets.position))
     : []
+  const previous = await Promise.all(wes.map(({ we }) => lastSession(c, we.exerciseId, w)))
   return {
     ...w,
-    exercises: wes.map(({ we, exercise }) => ({
+    exercises: wes.map(({ we, exercise }, i) => ({
       ...we,
       exercise,
       sets: sets.filter((s) => s.workoutExerciseId === we.id),
+      previous: previous[i],
     })),
   }
 }
@@ -147,7 +159,7 @@ app.post('/', async (c) => {
         .values({ workoutId: w.id, exerciseId: de.exerciseId, position: de.position, notes: de.notes })
         .returning()
       const ps = await db.select().from(plannedSets).where(eq(plannedSets.dayExerciseId, de.id)).orderBy(asc(plannedSets.position))
-      const prev = await lastWeights(c, de.exerciseId, w.id)
+      const prev = await lastSession(c, de.exerciseId, w)
       if (ps.length)
         await db.insert(loggedSets).values(
           ps.map((s, i) => ({
@@ -202,7 +214,7 @@ app.post('/:id/exercises', async (c) => {
     .values({ workoutId: w.id, exerciseId: ex.id, position: w.exercises.length })
     .returning()
   // unplanned exercise: per-side comes from the exercise's default
-  const prev = await lastWeights(c, ex.id, w.id)
+  const prev = await lastSession(c, ex.id, w)
   await db.insert(loggedSets).values({ workoutExerciseId: we.id, position: 0, perSide: ex.perSideDefault, weight: weightAt(prev, 0) })
   return c.json(await loadWorkout(c, w.id), 201)
 })

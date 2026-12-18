@@ -83,7 +83,16 @@ export interface Workout {
 }
 
 export interface WorkoutFull extends Workout {
-  exercises: { id: number; exerciseId: number; position: number; notes: string | null; exercise: Exercise; sets: LoggedSet[] }[]
+  exercises: {
+    id: number
+    exerciseId: number
+    position: number
+    notes: string | null
+    exercise: Exercise
+    sets: LoggedSet[]
+    /** most recent earlier session of this exercise (completed sets) */
+    previous: { date: string; sets: SetValues[] } | null
+  }[]
 }
 
 export interface CalendarData {
