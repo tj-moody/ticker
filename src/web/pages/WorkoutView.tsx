@@ -1,19 +1,48 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { api, describeSet, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
+import { api, type LoggedSet, type SetValues, type WorkoutFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { RestTimer, fmtDuration, startRest, useNow } from '../components/RestTimer'
 import { SetInputs } from '../components/SetInputs'
 
-const sameSet = (a: SetValues, b: SetValues) =>
-  a.reps === b.reps && a.weight === b.weight && a.durationSec === b.durationSec && a.distanceM === b.distanceM
+const fmt = (n: number) => String(+n.toFixed(2))
+const allSame = <T,>(xs: T[]) => xs.every((x) => x === xs[0])
 
-/** "3 × 8 @ 100kg" when uniform, else "8 @ 100kg, 6 @ 110kg" */
+/** One set's "volume" part without weight: "8", "20 s", "6×20 m". */
+function amount(s: SetValues) {
+  const parts: string[] = []
+  if (s.reps != null) parts.push(fmt(s.reps))
+  if (s.distanceM != null) parts.push(`${fmt(s.distanceM)} m`)
+  if (s.durationSec != null) parts.push(`${fmt(s.durationSec)} s`)
+  return parts.join('×') // tight: "3 × 6×20 m" reads as 3 sets of 6×20 m
+}
+
+/**
+ * Compact summary of a session's sets, stating shared values once:
+ *   3 × 8 @ 100 kg  ·  3 × 8 @ 1 / 2 / 3 kg  ·  8, 8, 7 @ 100 kg
+ *   8 @ 100, 6 @ 110 kg  ·  3 × 20 s · per side
+ */
 function summarize(sets: SetValues[]) {
   if (!sets.length) return ''
-  if (sets.every((s) => sameSet(s, sets[0]))) return `${sets.length} × ${describeSet(sets[0])}`
-  return sets.map(describeSet).join(', ')
+  const amounts = sets.map(amount)
+  const weights = sets.map((s) => s.weight)
+  const hasWeight = weights.some((w) => w != null)
+  const side = sets.every((s) => s.perSide) ? ' · per side' : ''
+
+  let body: string
+  if (!hasWeight) {
+    const repsOnly = sets.every((x) => x.reps != null && x.durationSec == null && x.distanceM == null)
+    body = (allSame(amounts) ? `${sets.length} × ${amounts[0]}` : amounts.join(', ')) + (repsOnly ? ' reps' : '')
+  } else if (allSame(weights)) {
+    const kg = `${fmt(weights[0] ?? 0)} kg`
+    body = allSame(amounts) ? `${sets.length} × ${amounts[0]} @ ${kg}` : `${amounts.join(', ')} @ ${kg}`
+  } else if (allSame(amounts)) {
+    body = `${sets.length} × ${amounts[0]} @ ${weights.map((w) => fmt(w ?? 0)).join(' / ')} kg`
+  } else {
+    body = sets.map((s, i) => `${amounts[i]} @ ${fmt(s.weight ?? 0)}`).join(', ') + ' kg'
+  }
+  return body + side
 }
 
 const shortDate = (d: string) =>
