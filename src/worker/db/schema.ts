@@ -16,6 +16,8 @@ export const users = sqliteTable('users', {
   distanceUnits: text('distance_units', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
   // can edit the shared built-in exercises
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
+  // rest timer target after each set, in seconds
+  restSec: integer('rest_sec').notNull().default(90),
   // FK to programs added logically; not enforced to avoid a circular reference
   activeProgramId: integer('active_program_id'),
   createdAt: createdAt(),

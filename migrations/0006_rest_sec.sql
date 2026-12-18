@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `rest_sec` integer DEFAULT 90 NOT NULL;

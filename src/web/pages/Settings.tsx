@@ -41,6 +41,18 @@ export default function Settings() {
         Display only: everything is stored in kg and meters, so switching never changes your history. Exercises marked
         “long distance” (runs, rows) use km / mi; others use m / yd.
       </p>
+      <h2>Rest timer</h2>
+      <div className="row">
+        <span style={{ minWidth: 80 }}>After a set</span>
+        {[60, 90, 120, 150, 180, 240].map((sec) => (
+          <button key={sec} className={`chip${(prefs.restSec ?? 90) === sec ? ' selected' : ''}`} onClick={() => save.mutate({ restSec: sec })}>
+            {sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`}
+          </button>
+        ))}
+      </div>
+      <p className="dim small-text" style={{ margin: 0 }}>
+        The timer starts when you check off a set (not the last one) and buzzes when this is up.
+      </p>
       {save.error && <span className="error">{save.error.message}</span>}
       <h2>Account</h2>
       <div className="row">

@@ -43,6 +43,13 @@
       "when": 1797575269020,
       "tag": "0005_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797585051494,
+      "tag": "0006_rest_sec",
+      "breakpoints": true
     }
   ]
 }

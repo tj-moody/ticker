@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePrefs } from '../units'
 
-const TARGETS = [60, 90, 120, 180]
 const KEY_START = 'rest.start'
-const KEY_TARGET = 'rest.target'
 
 export const fmtDuration = (sec: number) => {
   const s = Math.max(0, Math.floor(sec))
@@ -36,7 +35,7 @@ export function stopRest() {
 /** Bar pinned to the bottom of the screen while resting after a set. */
 export function RestTimer() {
   const [start, setStart] = useState<number | null>(() => Number(sessionStorage.getItem(KEY_START)) || null)
-  const [target, setTarget] = useState(() => Number(localStorage.getItem(KEY_TARGET)) || 90)
+  const target = usePrefs().data?.restSec ?? 90 // set in Settings
   const now = useNow(250)
   const buzzed = useRef(false)
 
@@ -83,18 +82,6 @@ export function RestTimer() {
         <span className="rest-time">{fmtDuration(elapsed)}</span>
         <span className="dim">/ {fmtDuration(target)}</span>
         <span style={{ marginLeft: 'auto' }} />
-        {TARGETS.map((t) => (
-          <button
-            key={t}
-            className={`chip small${t === target ? ' selected' : ''}`}
-            onClick={() => {
-              setTarget(t)
-              localStorage.setItem(KEY_TARGET, String(t))
-            }}
-          >
-            {t < 120 ? `${t}s` : `${t / 60}m`}
-          </button>
-        ))}
         <button className="ghost" onClick={stop} aria-label="Dismiss rest timer">×</button>
       </div>
     </div>
