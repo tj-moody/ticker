@@ -165,7 +165,7 @@ export default function LogView() {
                   edit
                 </button>
               )}
-              <button className="linklike" onClick={() => confirm(`Remove ${we.exercise.name}?`) && delExercise.mutate(we.id)}>remove</button>
+              <button className="linklike danger" onClick={() => confirm(`Remove ${we.exercise.name}?`) && delExercise.mutate(we.id)}>remove</button>
             </div>
             {howTo === we.id && (
               <div className="foldout" style={{ padding: 10 }}>
@@ -213,7 +213,7 @@ export default function LogView() {
       <ExercisePicker onPick={(e) => addExercise.mutate(e.id)} />
 
       <div className="row" style={{ marginTop: '1rem' }}>
-        <button className="ghost" onClick={() => confirm('Delete this log? Its sets are lost.') && remove.mutate()}>Delete log</button>
+        <button className="ghost danger" onClick={() => confirm('Delete this log? Its sets are lost.') && remove.mutate()}>Delete log</button>
       </div>
       {!w.finishedAt && <RestTimer />}
     </section>

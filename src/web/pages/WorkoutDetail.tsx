@@ -74,7 +74,7 @@ export default function WorkoutDetail() {
           Copy
         </button>
         <button
-          className="ghost"
+          className="ghost danger"
           onClick={() => confirm(`Delete ${w.name}? Past logs keep their sets.`) && remove.mutate()}
           title={w.programs.length ? 'Take it out of every schedule first' : undefined}
         >

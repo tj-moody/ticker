@@ -1413,3 +1413,24 @@ a:not(.list-row),
 a:not(.list-row):visited {
     color: var(--accent);
 }
+
+/* destructive actions */
+:root {
+    --danger: #c4554d;
+}
+
+button.danger,
+button.danger:visited {
+    color: var(--danger);
+}
+
+button.ghost.danger:hover {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+/* small × deletes stay quiet until hovered */
+.icon-btn:hover,
+.set-del:hover,
+.slot-remove:hover {
+    color: var(--danger);
+}

@@ -243,7 +243,7 @@ export function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone
         )}
         {exercise && !builtin && (
           <button
-            className="linklike"
+            className="linklike danger"
             onClick={() => confirm(`Delete ${exercise.name}? Past workouts that used it keep their sets.`) && remove.mutate()}
           >
             delete

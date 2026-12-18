@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api, today, type ProgramFull, type Workout, type WorkoutListItem } from '../api'
 import { addDays, parseDate, scheduledOn } from '../../shared/schedule'
 
@@ -20,6 +20,14 @@ export default function ProgramDetail() {
     qc.invalidateQueries({ queryKey: ['calendar'] })
   }
   const setActive = useMutation({ mutationFn: (active: boolean) => api.put(`/programs/${id}/active`, { active }), onSuccess: refresh })
+  const navigate = useNavigate()
+  const remove = useMutation({
+    mutationFn: () => api.del(`/programs/${id}`),
+    onSuccess: () => {
+      refresh()
+      navigate('/programs')
+    },
+  })
 
   if (error) return <p className="error">{error.message}</p>
   if (!p) return <p className="dim">Loading…</p>
@@ -37,7 +45,15 @@ export default function ProgramDetail() {
         </button>
         <span style={{ marginLeft: 'auto' }} />
         <ExportButtons programId={p.id} name={p.name} />
+        <button
+          className="ghost danger"
+          onClick={() => confirm(`Delete ${p.name}? Its workouts stay in your library, and past logs are kept.`) && remove.mutate()}
+          disabled={remove.isPending}
+        >
+          Delete
+        </button>
       </div>
+      {remove.error && <p className="error">{remove.error.message}</p>}
       <h4>Schedule</h4>
       <ScheduleEditor key={p.id + p.scheduleKind + JSON.stringify(p.slots)} program={p} library={library} onSaved={refresh} />
       <h4>Workouts</h4>
