@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, or } from 'drizzle-orm'
+import { and, asc, countDistinct, desc, eq, isNull, max, or } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { exercises, loggedSets, workoutExercises, workouts } from '../db/schema'
@@ -28,6 +28,25 @@ const editable = (b: ExerciseInput) => ({
 app.get('/', async (c) => {
   const db = c.get('db')
   const rows = await db.select().from(exercises).where(visible(c.get('userId'))).orderBy(asc(exercises.name))
+  return c.json(rows)
+})
+
+// Exercises with at least one completed set, most recently trained first.
+// Registered before '/:id' so "logged" isn't read as an id.
+app.get('/logged', async (c) => {
+  const rows = await c
+    .get('db')
+    .select({
+      id: workoutExercises.exerciseId,
+      lastDate: max(workouts.date),
+      sessions: countDistinct(workouts.id),
+    })
+    .from(loggedSets)
+    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(eq(workouts.userId, c.get('userId')), eq(loggedSets.completed, true)))
+    .groupBy(workoutExercises.exerciseId)
+    .orderBy(desc(max(workouts.date)))
   return c.json(rows)
 })
 
