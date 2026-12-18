@@ -85,6 +85,14 @@ export interface Workout {
   notes: string | null
 }
 
+/** GET /workouts rows: a workout plus list-summary fields */
+export interface WorkoutSummary extends Workout {
+  dayName: string | null
+  setsDone: number
+  setsTotal: number
+  exerciseCount: number
+}
+
 export interface WorkoutFull extends Workout {
   exercises: {
     id: number

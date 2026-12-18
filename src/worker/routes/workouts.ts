@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import {
@@ -120,13 +120,21 @@ async function loadWorkout(c: Ctx, id: number) {
 
 app.get('/', async (c) => {
   const { from, to } = c.req.query()
-  const rows = await c
-    .get('db')
-    .select()
+  const db = c.get('db')
+  const rows = await db
+    .select({
+      ...getTableColumns(workouts),
+      dayName: programDays.name,
+      // list summaries: "8/12 sets · 4 exercises"
+      setsDone: sql<number>`(select count(*) from ${loggedSets} ls join ${workoutExercises} we on ls.workout_exercise_id = we.id where we.workout_id = ${workouts.id} and ls.completed = 1)`,
+      setsTotal: sql<number>`(select count(*) from ${loggedSets} ls join ${workoutExercises} we on ls.workout_exercise_id = we.id where we.workout_id = ${workouts.id})`,
+      exerciseCount: sql<number>`(select count(*) from ${workoutExercises} we where we.workout_id = ${workouts.id})`,
+    })
     .from(workouts)
-    .where(eq(workouts.userId, c.get('userId')))
-    .orderBy(desc(workouts.date))
-  return c.json(rows.filter((w) => (!from || w.date >= from) && (!to || w.date <= to)))
+    .leftJoin(programDays, eq(workouts.programDayId, programDays.id))
+    .where(and(eq(workouts.userId, c.get('userId')), from ? gte(workouts.date, from) : undefined, to ? lte(workouts.date, to) : undefined))
+    .orderBy(desc(workouts.date), desc(workouts.id))
+  return c.json(rows)
 })
 
 app.get('/:id', async (c) => c.json(await loadWorkout(c, intParam(c, 'id'))))

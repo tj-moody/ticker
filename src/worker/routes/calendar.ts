@@ -42,7 +42,20 @@ async function overridesIn(c: Ctx, from: string, to: string): Promise<Overrides>
   return new Map(rows.map((o) => [o.date, o.programDayId]))
 }
 
+/**
+ * Set what a date shows. Choosing what the regular schedule already says there
+ * clears the change instead of storing it, so switching back needs no "reset".
+ */
 async function setOverride(c: Ctx, date: string, programDayId: number | null) {
+  const active = await activeProgram(c)
+  const regular = active ? (scheduledOn(date, active.schedule)[0] ?? null) : null
+  if (active && regular === programDayId) {
+    await c
+      .get('db')
+      .delete(scheduleOverrides)
+      .where(and(eq(scheduleOverrides.userId, c.get('userId')), eq(scheduleOverrides.date, date)))
+    return
+  }
   await c
     .get('db')
     .insert(scheduleOverrides)
