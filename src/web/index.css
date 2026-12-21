@@ -1735,3 +1735,15 @@ button.ghost.theme-toggle {
         font-size: 24px;
     }
 }
+
+/* the mark beside the wordmark */
+:root {
+    --logo-up: var(--accent);
+    --logo-down: var(--danger);
+}
+
+h1.wordmark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

@@ -1,3 +1,4 @@
+import { Logo } from './components/Logo'
 import { useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import Calendar from './pages/Calendar'
@@ -27,7 +28,7 @@ export default function App() {
   return (
     <>
       <header>
-        <h1>ticker</h1>
+        <h1 className="wordmark"><Logo />ticker</h1>
         <span style={{ marginLeft: 'auto' }} />
         <button className={`ghost${pathname === '/settings' ? ' active' : ''}`} onClick={() => navigate('/settings')}>
           Settings

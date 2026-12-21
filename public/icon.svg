@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#191919"/>
-  <path d="M136 268l80 80 160-184" fill="none" stroke="#d4d4d2" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- three candles (up, down, up) running into a dumbbell: the next "up" -->
+  <rect width="64" height="64" rx="14" fill="#161716"/>
+  <rect x="10" y="37" width="2" height="21" fill="#3fb37a"/><rect x="6.5" y="41" width="9" height="13" rx="1" fill="#3fb37a"/><rect x="21" y="38" width="2" height="13" fill="#e5534b"/><rect x="17.5" y="41" width="9" height="6" rx="1" fill="#e5534b"/><rect x="32" y="18" width="2" height="32" fill="#3fb37a"/><rect x="28.5" y="23" width="9" height="23" rx="1" fill="#3fb37a"/><path d="M43.5 6 h13 l2.5 4 v2 l-2.5 4 h-13 l-2.5 -4 v-2z" fill="#f2f2ee"/><rect x="48.5" y="16" width="3" height="12" fill="#f2f2ee"/><path d="M43.5 28 h13 l2.5 4 v2 l-2.5 4 h-13 l-2.5 -4 v-2z" fill="#f2f2ee"/>
 </svg>
