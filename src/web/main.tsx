@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
+import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
 
 const saved = localStorage.getItem('theme')

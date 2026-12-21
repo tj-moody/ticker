@@ -11,12 +11,12 @@
     --series-8: #ec4647;
     --chart-grid: #e7e7e7;
     --chart-axis: #c2c2c2;
-    --bg: #ffffff;
-    --border: #e9e8e6;
+    --bg: #fcfcfa;
+    --border: #e4e4dc;
     --row-hover: #f7f7f5;
     --foldout-bg: #fbfbfa;
-    --text: #37352f;
-    --text-dim: #787774;
+    --text: #23241f;
+    --text-dim: #73746c;
     --btn-hover: #efefed;
     /* one accent, for "done" and the main action on a screen */
     --accent: #176f45;
@@ -36,12 +36,12 @@
     --series-8: #eb6263;
     --chart-grid: #303030;
     --chart-axis: #474747;
-    --bg: #191919;
-    --border: #2e2e2c;
+    --bg: #161716;
+    --border: #2b2c29;
     --row-hover: #232322;
     --foldout-bg: #1e1e1d;
-    --text: #d4d4d2;
-    --text-dim: #9b9a97;
+    --text: #e3e3de;
+    --text-dim: #93948c;
     --btn-hover: #262625;
     --accent: #3fb37a;
     --accent-fg: #0f1a14;
@@ -88,7 +88,7 @@ h2 {
 }
 
 h4 {
-    font-size: 12px;
+    font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--text-dim);
@@ -96,7 +96,7 @@ h4 {
 }
 
 h5 {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-dim);
     margin: 1rem 0 0.35rem;
 }
@@ -224,7 +224,7 @@ button.ghost:disabled:hover {
 
 .linklike {
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-dim);
     background: none;
     border: none;
@@ -316,7 +316,7 @@ tr.done td {
     padding: 4px 6px;
     border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .cal .head {
@@ -350,7 +350,7 @@ tr.done td {
 /* ── logging ────────────────────────────────────────────── */
 
 .small-text {
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .set-row {
@@ -407,7 +407,7 @@ button.check.on {
 
 button.chip.small {
     padding: 2px 8px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 /* leave room for the rest bar */
@@ -475,13 +475,13 @@ button.chip.small {
 
 .chart-tick {
     fill: var(--text-dim);
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
 .chart-label {
     fill: var(--text);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .chart-tooltip {
@@ -493,7 +493,7 @@ button.chip.small {
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 6px 10px;
-    font-size: 12px;
+    font-size: 13px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -704,7 +704,7 @@ button.chip.primary:hover {
 }
 
 .ex-images figcaption {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-dim);
 }
 
@@ -802,7 +802,7 @@ button.chip.primary:hover {
 
 button.side-toggle {
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     border: 1px dashed var(--border);
     border-radius: 999px;
     background: none;
@@ -890,7 +890,7 @@ button.icon-btn:hover {
 }
 
 .slot-label {
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-dim);
@@ -963,7 +963,7 @@ button.slot-add:hover {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .week-preview > div {
@@ -1007,7 +1007,7 @@ button.slot-add:hover {
 button.add-chip,
 label.add-chip {
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     padding: 2px 10px;
     border: 1px dashed var(--text-dim);
     border-radius: 999px;
@@ -1025,7 +1025,7 @@ label.add-chip:hover {
 /* ── lists, log page, day panel ─────────────────────────── */
 
 .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -1085,7 +1085,7 @@ a.list-row:hover {
     height: 22px;
     border-radius: 50%;
     border: 1.5px dashed var(--text-dim);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .status-dot.done {
@@ -1108,7 +1108,7 @@ h2.today-title {
 }
 
 .done-tag {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
@@ -1217,7 +1217,7 @@ label.play-choice {
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-dim);
     cursor: pointer;
 }
@@ -1242,7 +1242,7 @@ label.tool-select {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 8px;
@@ -1254,7 +1254,7 @@ label.tool-select select {
     -webkit-appearance: none;
     border: none;
     background: none;
-    font-size: 12px;
+    font-size: 13px;
     padding: 3px 14px 3px 0;
     margin-right: -10px; /* the caret sits in the select's right padding */
     cursor: pointer;
@@ -1388,7 +1388,7 @@ a.list-row {
 
 /* one line per program on a calendar day */
 .entry-program {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-dim);
 }
 
@@ -1526,5 +1526,184 @@ th.name-col {
 
 /* lines up with the row checkboxes below (list border + row padding) */
 input.select-all {
-    margin: 0 0 0 15px;
+    margin: 0 0 0 19px;
+}
+
+/* ── upgrade layer: type, tabs, rhythm, focus ───────────── */
+
+:root {
+    --font: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --r-control: 6px;
+    --r-panel: 10px;
+    --focus: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+body {
+    font-family: var(--font);
+    font-size: 15px;
+    font-variation-settings: "wdth" 100;
+    font-feature-settings: "tnum" 1;
+    line-height: 1.5;
+}
+
+/* narrow heavy cut: titles and the big numbers */
+h1,
+h2,
+.today-title,
+.cal .date {
+    font-stretch: 78%;
+    font-variation-settings: "wdth" 78;
+    letter-spacing: -0.01em;
+}
+
+h1 {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+h2 {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+h4 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+h5 {
+    font-size: 13px;
+}
+
+/* header: wordmark left, tools right, tabs underlined beneath */
+header {
+    align-items: center;
+    padding-bottom: 0.5rem;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+}
+
+nav.tabs {
+    gap: 4px;
+    margin: 0 0 1.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+nav.tabs button.ghost {
+    position: relative;
+    padding: 10px 12px;
+    border-radius: 0;
+    font-weight: 500;
+}
+
+nav.tabs button.ghost:hover {
+    background: none;
+}
+
+nav.tabs button.ghost.active {
+    background: none;
+    color: var(--text);
+}
+
+nav.tabs button.ghost.active::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+/* tables */
+th {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 10px;
+}
+
+td {
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+/* one radius per level */
+button.ghost,
+button.chip,
+input,
+select,
+textarea {
+    border-radius: var(--r-control);
+}
+
+.list,
+.card {
+    border-radius: var(--r-panel);
+}
+
+/* the today card is the loudest thing in the app */
+.today-card {
+    padding: 20px 22px;
+}
+
+h2.today-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.cal .date {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.cal .today .date {
+    font-weight: 800;
+}
+
+/* keyboard focus is always visible */
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 0;
+    border-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+    h1 {
+        font-size: 24px;
+    }
+
+    nav.tabs {
+        margin-bottom: 1.1rem;
+    }
+
+    nav.tabs button.ghost {
+        padding: 12px 10px;
+    }
+
+    h2.today-title {
+        font-size: 24px;
+    }
+}
+
+/* sits above a detail page's title, flush with its left edge */
+button.ghost.back-button {
+    align-self: flex-start;
+    justify-self: start;
+    margin: -0.5rem 0 0 -10px;
 }

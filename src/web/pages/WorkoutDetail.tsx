@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BackButton } from '../components/BackButton'
 import { api, today, type Exercise, type SetValues, type Workout } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ExerciseThumb } from '../components/ExerciseImages'
@@ -57,6 +58,7 @@ export default function WorkoutDetail() {
   const err = [rename, copy, remove, start].find((m) => m.error)?.error
   return (
     <section className="stack">
+      <BackButton fallback="/programs" />
       <div className="row">
         <h2
           style={{ margin: 0 }}

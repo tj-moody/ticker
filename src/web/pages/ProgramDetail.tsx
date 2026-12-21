@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BackButton } from '../components/BackButton'
 import { api, today, type ProgramFull, type Workout, type WorkoutListItem } from '../api'
 import { addDays, parseDate, scheduledOn } from '../../shared/schedule'
 
@@ -33,6 +34,7 @@ export default function ProgramDetail() {
   if (!p) return <p className="dim">Loading…</p>
   return (
     <section className="stack">
+      <BackButton fallback="/programs" />
       <div className="row">
         <h2 style={{ margin: 0 }}>{p.name}</h2>
         <button

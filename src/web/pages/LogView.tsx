@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { BackButton } from '../components/BackButton'
 import { api, type LoggedSet, type SetValues, type LogFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ExerciseHowTo, ExerciseThumb } from '../components/ExerciseImages'
@@ -133,6 +134,7 @@ export default function LogView() {
 
   return (
     <section className="stack workout">
+      <BackButton fallback="/log" />
       <div className="row">
         <h2 style={{ margin: 0 }}>{w.workoutName ?? 'Freestyle'}</h2>
         <span className="dim">{shortDate(w.date)}</span>
