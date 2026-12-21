@@ -78,6 +78,11 @@ export interface Program {
   active: boolean
 }
 
+/** A row of the program list: the program plus its schedule, for a one-line summary. */
+export interface ProgramListItem extends Program {
+  slots: { position: number; workoutId: number | null }[]
+}
+
 export interface ProgramFull extends Program {
   /** one workout (or rest) per position */
   slots: { id: number; position: number; workoutId: number | null }[]

@@ -38,7 +38,19 @@ app.get('/programs', async (c) => {
     .from(programs)
     .where(and(eq(programs.userId, c.get('userId')), eq(programs.archived, false)))
     .orderBy(asc(programs.name))
-  return c.json(rows)
+  // every slot of the user's programs in one query (a join, so no bound-parameter limit)
+  const slots = await c
+    .get('db')
+    .select({ programId: scheduleSlots.programId, position: scheduleSlots.position, workoutId: scheduleSlots.workoutId })
+    .from(scheduleSlots)
+    .innerJoin(programs, eq(programs.id, scheduleSlots.programId))
+    .where(and(eq(programs.userId, c.get('userId')), eq(programs.archived, false)))
+  return c.json(
+    rows.map((p) => ({
+      ...p,
+      slots: slots.filter((s) => s.programId === p.id).map(({ position, workoutId }) => ({ position, workoutId })),
+    })),
+  )
 })
 
 app.get('/programs/:id', async (c) => c.json(await loadProgram(c, intParam(c, 'id'))))

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api, type Program, type Workout, type WorkoutListItem } from '../api'
+import { api, type Program, type ProgramListItem, type Workout, type WorkoutListItem } from '../api'
 
 /** Delete each id in turn; returns the failures (e.g. a workout still scheduled). */
 async function deleteAll(path: string, items: { id: number; name: string }[]) {
@@ -10,6 +10,24 @@ async function deleteAll(path: string, items: { id: number; name: string }[]) {
     try { await api.del(`${path}/${it.id}`) } catch (e) { failed.push(`${it.name}: ${(e as Error).message}`) }
   }
   return failed
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** One line saying when a program trains, e.g. "Mon, Wed, Fri (3 workouts)" or "4-day cycle, 3 training". */
+function scheduleSummary(p: ProgramListItem): string {
+  const training = p.slots.filter((s) => s.workoutId != null)
+  if (!training.length) return 'Nothing scheduled'
+  const distinct = new Set(training.map((s) => s.workoutId)).size
+  const count = `${distinct} workout${distinct === 1 ? '' : 's'}`
+  if (p.scheduleKind === 'cycle') {
+    const len = p.slots.reduce((m, s) => Math.max(m, s.position + 1), 0)
+    return `${len}-day cycle, ${training.length} training (${count})`
+  }
+  if (training.length === 7) return `Every day (${count})`
+  // Monday first, Sunday last
+  const days = training.map((s) => s.position).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+  return `${days.map((d) => DAY_NAMES[d]).join(', ')} (${count})`
 }
 
 /** "N selected · Delete · clear", inline in a row that's already there, so nothing below moves. */
@@ -33,7 +51,7 @@ const toggle = (set: Set<number>, id: number) => {
 export default function Programs() {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const { data = [], isLoading } = useQuery({ queryKey: ['programs'], queryFn: () => api.get<Program[]>('/programs') })
+  const { data = [], isLoading } = useQuery({ queryKey: ['programs'], queryFn: () => api.get<ProgramListItem[]>('/programs') })
   const [name, setName] = useState('')
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['programs'] })
@@ -181,7 +199,7 @@ export default function Programs() {
                   <input type="checkbox" checked={selected.has(p.id)} onChange={() => setSelected(toggle(selected, p.id))} aria-label={`Select ${p.name}`} />
                 </td>
                 <td>{p.name}</td>
-                <td className="dim">{p.scheduleKind === 'cycle' ? 'repeating cycle' : 'weekly'}</td>
+                <td className="dim">{scheduleSummary(p)}</td>
                 <td onClick={(e) => e.stopPropagation()}>
                   <label className="switch" title={p.active ? 'On your calendar' : 'Not on your calendar'}>
                     <input type="checkbox" checked={p.active} onChange={() => setActive.mutate(p)} aria-label={`${p.name} active`} />
