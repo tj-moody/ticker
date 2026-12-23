@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { BackButton } from '../components/BackButton'
 import { api, today, type Exercise, type SetValues, type Workout } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
-import { ExerciseThumb } from '../components/ExerciseImages'
+import { ExerciseTip } from '../components/ExerciseTip'
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { PlayButton } from '../components/PlayButton'
 import { SetsEditor } from '../components/SetsEditor'
 import { useStartLog } from '../startLog'
@@ -13,7 +14,7 @@ import { useExercises } from './Exercises'
 // One workout from the library. It's shared: every program that schedules it
 // sees edits made here. "Copy" makes a separate variant.
 
-type DraftItem = { exerciseId: number; notes: string | null; supersetGroup: number | null; sets: SetValues[] }
+type DraftItem = { exerciseId: number; notes: string | null; supersetGroup: number | null; progress: boolean; sets: SetValues[] }
 
 export const blankSet = (e?: Exercise): SetValues => ({
   reps: e?.tracksReps ? 8 : null,
@@ -60,8 +61,7 @@ export default function WorkoutDetail() {
     <section className="stack">
       <BackButton fallback="/programs" />
       <div className="row">
-        <h2
-          style={{ margin: 0 }}
+        <h1
           className="editable-title"
           title="Rename"
           onClick={() => {
@@ -70,7 +70,7 @@ export default function WorkoutDetail() {
           }}
         >
           {w.name}
-        </h2>
+        </h1>
         <span style={{ marginLeft: 'auto' }} />
         <button className="ghost" onClick={() => copy.mutate()} disabled={copy.isPending} title="A separate copy you can change without affecting this one">
           Copy
@@ -93,13 +93,13 @@ export default function WorkoutDetail() {
                 <Link to={`/programs/${p.id}`}>{p.name}</Link>
               </span>
             ))}
-            {w.programs.length > 1 && ' · changes here show up in each'}
+            {w.programs.length > 1 && '. Changes here show up in each.'}
           </>
         ) : (
           'Not scheduled in any program'
         )}
       </div>
-      <PlayButton verb="Start" name={`${w.name} now`} onStart={() => start.mutate({ workoutId: w.id, programId: null })} disabled={start.isPending} />
+      <PlayButton verb="Start" name="this workout" onStart={() => start.mutate({ workoutId: w.id, programId: null })} disabled={start.isPending} />
       <PlanEditor key={JSON.stringify(w.exercises)} workout={w} onSaved={refresh} />
       {err && <p className="error">{err.message}</p>}
     </section>
@@ -114,6 +114,7 @@ function PlanEditor({ workout, onSaved }: { workout: Workout; onSaved: () => voi
       exerciseId: e.exerciseId,
       notes: e.notes,
       supersetGroup: e.supersetGroup,
+      progress: e.progress,
       // plans don't carry weight; it's pre-filled from history when logging
       sets: e.sets.map(({ reps, durationSec, distanceM, perSide, rpe }) => ({ reps, weight: null, durationSec, distanceM, perSide, rpe })),
     }))
@@ -146,6 +147,20 @@ function PlanEditor({ workout, onSaved }: { workout: Workout; onSaved: () => voi
           </>
         )}
       </div>
+      {items.length > 0 && (
+        <>
+          <p className="dim small-text plan-hint">Progress over time compares each set with last time. Turn it off for things you're keeping up, not building up, like holds and rehab.</p>
+          <div className="plan-row plan-head">
+            <span>Progress over time</span>
+            <ProgressSwitch
+              bare
+              label="Progress over time, all exercises"
+              on={items.every((x) => x.progress) || (items.some((x) => x.progress) && 'mixed')}
+              onChange={(progress) => update(items.map((x) => ({ ...x, progress })))}
+            />
+          </div>
+        </>
+      )}
       <div className="plan-list">
         {items.length === 0 && <p className="dim small-text" style={{ margin: 0 }}>No exercises yet.</p>}
         {items.map((item, i) => {
@@ -154,12 +169,17 @@ function PlanEditor({ workout, onSaved }: { workout: Workout; onSaved: () => voi
           return (
             <div key={`${i}-${item.exerciseId}`} className="plan-row">
               <div className="plan-name">
-                {ex && <ExerciseThumb exercise={ex} />}
-                <span>{ex?.name ?? `#${item.exerciseId}`}</span>
+                {ex ? <ExerciseTip exercise={ex} notes={item.notes} /> : <span>{`#${item.exerciseId}`}</span>}
               </div>
               <div className="prescription">
                 {ex && <SetsEditor exercise={ex} sets={item.sets} blank={() => blankSet(ex)} onChange={(sets) => setItem({ ...item, sets })} />}
               </div>
+              <ProgressSwitch
+                bare
+                label={`Progress over time, ${ex?.name ?? 'exercise'}`}
+                on={item.progress}
+                onChange={(progress) => setItem({ ...item, progress })}
+              />
               <button
                 className="icon-btn"
                 title="Remove from workout"
@@ -174,7 +194,7 @@ function PlanEditor({ workout, onSaved }: { workout: Workout; onSaved: () => voi
       </div>
       <div className="plan-add">
         <ExercisePicker
-          onPick={(e) => update([...items, { exerciseId: e.id, notes: null, supersetGroup: null, sets: [blankSet(e), blankSet(e), blankSet(e)] }])}
+          onPick={(e) => update([...items, { exerciseId: e.id, notes: null, supersetGroup: null, progress: true, sets: [blankSet(e), blankSet(e), blankSet(e)] }])}
         />
       </div>
       {save.error && <span className="error">{save.error.message}</span>}

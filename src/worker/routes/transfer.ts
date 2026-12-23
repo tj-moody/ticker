@@ -61,7 +61,7 @@ export interface ProgramFile {
 interface FileWorkout {
   name: string
   notes?: string | null
-  exercises: { exercise: string; notes?: string | null; supersetGroup?: number | null; sets: ExportSet[] }[]
+  exercises: { exercise: string; notes?: string | null; supersetGroup?: number | null; progress?: boolean; sets: ExportSet[] }[]
 }
 
 // drop nulls / false so files stay readable
@@ -133,6 +133,7 @@ app.get('/programs/:id/export', async (c) => {
           exercise: keyById.get(e.exerciseId)!,
           notes: e.notes,
           supersetGroup: e.supersetGroup,
+          ...(!e.progress && { progress: false }), // on unless the file says otherwise
           sets: e.sets.map(compactSet),
         })),
       })),
@@ -237,6 +238,7 @@ app.post('/programs/import', async (c) => {
         exerciseId: idByKey.get(e.exercise)!,
         notes: e.notes,
         supersetGroup: e.supersetGroup,
+        progress: e.progress !== false,
         sets: (e.sets ?? []).map((s) => ({
           reps: s.reps ?? null,
           durationSec: s.durationSec ?? null,

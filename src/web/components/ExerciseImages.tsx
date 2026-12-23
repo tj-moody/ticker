@@ -6,7 +6,7 @@ import type { Exercise } from '../api'
 export function ExerciseThumb({ exercise, onClick }: { exercise: Exercise; onClick?: () => void }) {
   const src = exercise.images[0]
   if (!src) return null
-  return <img className="ex-thumb" src={src} alt="" loading="lazy" onClick={onClick} title="How to" />
+  return <img className="ex-thumb" src={src} alt="" loading="lazy" onClick={onClick} title={onClick && 'How to'} />
 }
 
 /** Start / end photos side by side, plus the written steps. */

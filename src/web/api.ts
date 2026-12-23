@@ -43,6 +43,8 @@ export interface WorkoutItem {
   exerciseId: number
   position: number
   supersetGroup: number | null
+  /** meant to improve over time; false = upkeep, never compared with last time */
+  progress: boolean
   notes: string | null
   sets: PlannedSet[]
 }
@@ -94,6 +96,7 @@ export interface LoggedSet extends SetValues {
   id: number
   position: number
   completed: boolean
+  completedAt: string | null
 }
 
 /** One time a workout was done (or a freestyle session). */
@@ -122,6 +125,7 @@ export interface LogFull extends Log {
     exerciseId: number
     position: number
     notes: string | null
+    progress: boolean
     exercise: Exercise
     sets: LoggedSet[]
     /** most recent earlier log of this exercise (completed sets) */

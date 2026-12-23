@@ -38,7 +38,7 @@ export function SetsEditor<T extends SetValues>({
       <div className="row sets-compact">
         <CountInput value={sets.length} onChange={setCount} />
         <span className="dim">×</span>
-        <SetInputs mode="plan" exercise={exercise} value={template} onChange={(v) => onChange(sets.map(() => ({ ...template, ...v })))} />
+        <SetInputs exercise={exercise} value={template} onChange={(v) => onChange(sets.map(() => ({ ...template, ...v })))} />
         <button className="linklike dim small-text" onClick={() => setExpanded(true)} title="Different values for each set">vary</button>
       </div>
     )
@@ -49,12 +49,12 @@ export function SetsEditor<T extends SetValues>({
       {sets.map((s, j) => (
         <div className="row" key={j}>
           <span className="dim small-text" style={{ width: '3.2em' }}>Set {j + 1}</span>
-          <SetInputs mode="plan" exercise={exercise} value={s} onChange={(v) => onChange(sets.map((x, k) => (k === j ? { ...x, ...v } : x)))} />
+          <SetInputs exercise={exercise} value={s} onChange={(v) => onChange(sets.map((x, k) => (k === j ? { ...x, ...v } : x)))} />
           <button className="icon-btn" aria-label={`Remove set ${j + 1}`} onClick={() => onChange(sets.filter((_, k) => k !== j))}>×</button>
         </div>
       ))}
       <div className="row" style={{ gap: 16 }}>
-        <button className="add-chip" onClick={() => onChange([...sets, { ...(sets.at(-1) ?? blank()) }])}>+ set</button>
+        <button className="linklike" onClick={() => onChange([...sets, { ...(sets.at(-1) ?? blank()) }])}>+ set</button>
         {uniform && sets.length > 0 && (
           <button className="linklike dim small-text" onClick={() => setExpanded(false)} title="Back to one line for all sets">
             ↑ same for all sets

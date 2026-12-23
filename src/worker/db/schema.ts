@@ -16,8 +16,10 @@ export const users = sqliteTable('users', {
   distanceUnits: text('distance_units', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
   // can edit the shared built-in exercises
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
-  // rest timer target after each set, in seconds
+  // rest timer target after each set, in seconds; 0 = no rest timer
   restSec: integer('rest_sec').notNull().default(90),
+  // point out sets that were weaker than last time (off: only the better ones)
+  showWeaker: integer('show_weaker', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
 })
 
@@ -95,6 +97,8 @@ export const workoutExercises = sqliteTable(
     position: integer('position').notNull(),
     supersetGroup: integer('superset_group'),
     notes: text('notes'),
+    // meant to improve over time; off for upkeep (holds, rehab), which is never compared with last time
+    progress: integer('progress', { mode: 'boolean' }).notNull().default(true),
   },
   (t) => [index('workout_exercises_workout_idx').on(t.workoutId)],
 )
@@ -209,6 +213,7 @@ export const logExercises = sqliteTable(
     exerciseId: integer('exercise_id').notNull().references(() => exercises.id),
     position: integer('position').notNull(),
     notes: text('notes'),
+    progress: integer('progress', { mode: 'boolean' }).notNull().default(true), // copied from the plan
   },
   (t) => [
     index('log_exercises_log_idx').on(t.logId),
@@ -223,6 +228,7 @@ export const loggedSets = sqliteTable(
     logExerciseId: integer('log_exercise_id').notNull().references(() => logExercises.id, { onDelete: 'cascade' }),
     ...setFields(),
     completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+    completedAt: integer('completed_at', { mode: 'timestamp' }), // null if checked off after the log was finished
   },
   (t) => [index('logged_sets_le_idx').on(t.logExerciseId)],
 )

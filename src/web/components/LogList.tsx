@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import type { LogSummary, SetValues } from '../api'
 import { toDisplay, type Unit } from '../units'
@@ -19,36 +20,27 @@ export function planSummary(sets: SetValues[], dist: Unit) {
   return body + (repsOnly ? ' reps' : '') + (sets.every((s) => s.perSide) ? ' /side' : '')
 }
 
-/** Logs as tappable rows: status, workout, progress, duration. */
+/** Logs as tappable rows. The candle fills with how much of the workout got done. */
 export function LogList({ rows, showDate = true, empty }: { rows: LogSummary[]; showDate?: boolean; empty?: string }) {
   const navigate = useNavigate()
-  if (!rows.length) return empty ? <p className="dim small-text" style={{ margin: 0 }}>{empty}</p> : null
+  if (!rows.length) return empty ? <p className="dim" style={{ margin: 0 }}>{empty}</p> : null
   return (
     <div className="list">
       {rows.map((w) => {
-        const done = w.finishedAt != null
-        const mins =
-          done && w.startedAt ? fmtDuration((new Date(w.finishedAt!).getTime() - new Date(w.startedAt).getTime()) / 1000) : null
+        const sec = w.finishedAt && w.startedAt ? (new Date(w.finishedAt).getTime() - new Date(w.startedAt).getTime()) / 1000 : null
+        const sub = [showDate && shortDate(w.date), !w.finishedAt && 'in progress'].filter(Boolean).join(', ')
         return (
           <button key={w.id} className="list-row" onClick={() => navigate(`/logs/${w.id}`)}>
-            <span className={`status-dot${done ? ' done' : ''}`} aria-label={done ? 'Finished' : 'In progress'}>
-              {done ? '✓' : ''}
-            </span>
+            <span className="fill-candle" style={{ '--f': w.setsTotal ? w.setsDone / w.setsTotal : 0 } as CSSProperties} aria-hidden />
             <span className="list-main">
               <span className="list-title">{w.workoutName ?? 'Freestyle'}</span>
-              <span className="dim small-text">
-                {[
-                  showDate && shortDate(w.date),
-                  w.setsTotal ? `${w.setsDone}/${w.setsTotal} sets` : 'no sets',
-                  w.exerciseCount ? `${w.exerciseCount} exercise${w.exerciseCount === 1 ? '' : 's'}` : null,
-                  mins,
-                  !done && 'in progress',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
+              {sub && <span className="dim small-text">{sub}</span>}
             </span>
-            <span className="dim" aria-hidden>→</span>
+            <span className="list-figures">
+              <span>{w.setsTotal ? `${w.setsDone} of ${w.setsTotal} sets` : 'No sets'}</span>
+              {/* longer than this, it was left open: the time means nothing */}
+              {sec != null && sec < 6 * 3600 && <span className="dim small-text">{fmtDuration(sec)}</span>}
+            </span>
           </button>
         )
       })}

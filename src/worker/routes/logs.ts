@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import {
@@ -40,20 +40,20 @@ async function ownLogExercise(c: Ctx, id: number) {
 async function ownSet(c: Ctx, id: number) {
   const [row] = await c
     .get('db')
-    .select({ s: loggedSets })
+    .select({ s: loggedSets, finishedAt: logs.finishedAt })
     .from(loggedSets)
     .innerJoin(logExercises, eq(loggedSets.logExerciseId, logExercises.id))
     .innerJoin(logs, eq(logExercises.logId, logs.id))
     .where(and(eq(loggedSets.id, id), eq(logs.userId, c.get('userId'))))
   if (!row) throw new HTTPException(404, { message: 'set not found' })
-  return row.s
+  return row
 }
 
 type PrevSet = { reps: number | null; weight: number | null; durationSec: number | null; distanceM: number | null; perSide: boolean }
 
 /**
- * The most recent other session of this exercise on or before `date`
- * (completed sets only). Feeds the "last time" line and, since plans don't
+ * The most recent session of this exercise before this log (completed sets
+ * only), including one from earlier the same day. Feeds the "last time" line and, since plans don't
  * carry weight, the weight pre-fill for new logs.
  */
 async function lastSession(c: Ctx, exerciseId: number, workout: { id: number; date: string }) {
@@ -67,8 +67,8 @@ async function lastSession(c: Ctx, exerciseId: number, workout: { id: number; da
       and(
         eq(logs.userId, c.get('userId')),
         eq(logExercises.exerciseId, exerciseId),
-        ne(logs.id, workout.id),
-        lte(logs.date, workout.date),
+        // on the same day, only logs started before this one
+        or(lt(logs.date, workout.date), and(eq(logs.date, workout.date), lt(logs.id, workout.id))),
         eq(loggedSets.completed, true),
       ),
     )
@@ -165,7 +165,7 @@ app.post('/', async (c) => {
     for (const item of items) {
       const [we] = await db
         .insert(logExercises)
-        .values({ logId: w.id, exerciseId: item.exerciseId, position: item.position, notes: item.notes })
+        .values({ logId: w.id, exerciseId: item.exerciseId, position: item.position, notes: item.notes, progress: item.progress })
         .returning()
       const ps = await db.select().from(plannedSets).where(eq(plannedSets.workoutExerciseId, item.id)).orderBy(asc(plannedSets.position))
       const prev = await lastSession(c, item.exerciseId, w)
@@ -229,6 +229,14 @@ app.post('/:id/exercises', async (c) => {
   return c.json(await loadLog(c, w.id), 201)
 })
 
+app.patch('/exercises/:weId', async (c) => {
+  const we = await ownLogExercise(c, intParam(c, 'weId'))
+  const b = await c.req.json<{ progress?: boolean }>()
+  if (typeof b.progress !== 'boolean') throw new HTTPException(400, { message: 'progress must be true or false' })
+  const [row] = await c.get('db').update(logExercises).set({ progress: b.progress }).where(eq(logExercises.id, we.id)).returning()
+  return c.json(row)
+})
+
 app.delete('/exercises/:weId', async (c) => {
   const we = await ownLogExercise(c, intParam(c, 'weId'))
   await c.get('db').delete(logExercises).where(eq(logExercises.id, we.id))
@@ -263,7 +271,7 @@ app.post('/exercises/:weId/sets', async (c) => {
 type SetPatch = Partial<Pick<typeof loggedSets.$inferInsert, 'reps' | 'weight' | 'durationSec' | 'distanceM' | 'perSide' | 'rpe' | 'completed'>>
 
 app.patch('/sets/:setId', async (c) => {
-  const s = await ownSet(c, intParam(c, 'setId'))
+  const { s, finishedAt } = await ownSet(c, intParam(c, 'setId'))
   const b = await c.req.json<SetPatch>()
   const [row] = await c
     .get('db')
@@ -276,6 +284,8 @@ app.patch('/sets/:setId', async (c) => {
       perSide: b.perSide,
       rpe: b.rpe,
       completed: b.completed,
+      // when it was first checked off; a set filled in after finishing has no real time
+      completedAt: b.completed === undefined || b.completed === s.completed ? undefined : b.completed && !finishedAt ? new Date() : null,
     })
     .where(eq(loggedSets.id, s.id))
     .returning()
@@ -283,7 +293,7 @@ app.patch('/sets/:setId', async (c) => {
 })
 
 app.delete('/sets/:setId', async (c) => {
-  const s = await ownSet(c, intParam(c, 'setId'))
+  const { s } = await ownSet(c, intParam(c, 'setId'))
   await c.get('db').delete(loggedSets).where(eq(loggedSets.id, s.id))
   return c.body(null, 204)
 })

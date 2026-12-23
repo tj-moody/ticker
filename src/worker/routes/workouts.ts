@@ -75,6 +75,7 @@ type Item = {
   exerciseId: number
   notes?: string | null
   supersetGroup?: number | null
+  progress?: boolean
   sets: Omit<typeof plannedSets.$inferInsert, 'id' | 'workoutExerciseId' | 'position'>[]
 }
 
@@ -85,7 +86,7 @@ export async function writeItems(c: Ctx, workoutId: number, items: Item[]) {
   for (const [i, item] of items.entries()) {
     const [we] = await db
       .insert(workoutExercises)
-      .values({ workoutId, exerciseId: item.exerciseId, position: i, notes: item.notes ?? null, supersetGroup: item.supersetGroup ?? null })
+      .values({ workoutId, exerciseId: item.exerciseId, position: i, notes: item.notes ?? null, supersetGroup: item.supersetGroup ?? null, progress: item.progress ?? true })
       .returning()
     if (item.sets?.length)
       await db.insert(plannedSets).values(item.sets.map((s, j) => ({ ...s, weight: null, position: j, workoutExerciseId: we.id })))
@@ -139,6 +140,7 @@ app.post('/:id/copy', async (c) => {
       exerciseId: e.exerciseId,
       notes: e.notes,
       supersetGroup: e.supersetGroup,
+      progress: e.progress,
       sets: e.sets.map(({ id: _i, workoutExerciseId: _w, position: _p, ...s }) => s),
     })),
   )

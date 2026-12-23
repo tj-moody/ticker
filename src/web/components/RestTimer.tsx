@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { playGo } from '../sound'
 import { usePrefs } from '../units'
 
 const KEY_START = 'rest.start'
+const KEY_EXTRA = 'rest.extra' // seconds added with "+30 s"
 
 export const fmtDuration = (sec: number) => {
   const s = Math.max(0, Math.floor(sec))
@@ -20,70 +22,60 @@ export function useNow(intervalMs = 1000) {
   return now
 }
 
+const read = (k: string) => Number(sessionStorage.getItem(k)) || 0
+const changed = () => window.dispatchEvent(new Event('rest:change'))
+
 /** Start (or restart) the rest timer. Persisted so a reload keeps it. */
 export function startRest() {
   sessionStorage.setItem(KEY_START, String(Date.now()))
-  window.dispatchEvent(new Event('rest:start'))
+  sessionStorage.removeItem(KEY_EXTRA)
+  changed()
 }
 
-/** Stop and hide the rest timer (e.g. workout finished). */
+/** Stop the rest timer (rest skipped, workout finished). */
 export function stopRest() {
   sessionStorage.removeItem(KEY_START)
-  window.dispatchEvent(new Event('rest:stop'))
+  sessionStorage.removeItem(KEY_EXTRA)
+  changed()
 }
 
-/** Bar pinned to the bottom of the screen while resting after a set. */
-export function RestTimer() {
-  const [start, setStart] = useState<number | null>(() => Number(sessionStorage.getItem(KEY_START)) || null)
-  const target = usePrefs().data?.restSec ?? 90 // set in Settings
+/** Rest longer this time. */
+export function extendRest(sec: number) {
+  sessionStorage.setItem(KEY_EXTRA, String(read(KEY_EXTRA) + sec))
+  changed()
+}
+
+/**
+ * The rest since the last set. `resting` until the target from Settings is up
+ * (it buzzes and chimes then); after that `elapsed` keeps counting until the next set.
+ */
+export function useRest() {
+  const [{ start, extra }, setState] = useState(() => ({ start: read(KEY_START), extra: read(KEY_EXTRA) }))
+  const base = usePrefs().data?.restSec ?? 90
+  const target = base + extra
   const now = useNow(250)
-  const buzzed = useRef(false)
+  const buzzedFor = useRef(0)
 
   useEffect(() => {
-    const onStart = () => {
-      buzzed.current = false
-      setStart(Number(sessionStorage.getItem(KEY_START)))
-    }
-    const onStop = () => setStart(null)
-    window.addEventListener('rest:start', onStart)
-    window.addEventListener('rest:stop', onStop)
-    return () => {
-      window.removeEventListener('rest:start', onStart)
-      window.removeEventListener('rest:stop', onStop)
-    }
+    const sync = () => setState({ start: read(KEY_START), extra: read(KEY_EXTRA) })
+    window.addEventListener('rest:change', sync)
+    return () => window.removeEventListener('rest:change', sync)
   }, [])
 
-  const elapsed = start ? (now - start) / 1000 : 0
-  const done = elapsed >= target
+  // `now` can be a tick older than a start that just happened
+  const elapsed = start ? Math.max(0, (now - start) / 1000) : 0
+  const over = base > 0 && start > 0 && elapsed >= target
+  const stale = elapsed > 30 * 60 // workout abandoned
 
   useEffect(() => {
-    if (start && done && !buzzed.current) {
-      buzzed.current = true
+    // no buzz when reopening the page long after the rest ended
+    if (over && buzzedFor.current !== start && elapsed < target + 5) {
+      buzzedFor.current = start
       navigator.vibrate?.([200, 100, 200])
+      playGo()
     }
-  }, [start, done])
+  }, [over, start, elapsed, target])
 
-  const stop = () => {
-    sessionStorage.removeItem(KEY_START)
-    setStart(null)
-  }
-  // auto-dismiss if left running a long time (e.g. workout abandoned)
-  const stale = elapsed > 30 * 60
-  useEffect(() => {
-    if (stale) stop()
-  }, [stale])
-
-  if (!start || stale) return null
-
-  return (
-    <div className={`rest-bar${done ? ' done' : ''}`}>
-      <div className="rest-progress" style={{ width: `${Math.min(100, (elapsed / target) * 100)}%` }} />
-      <div className="rest-content">
-        <span className="rest-time">{fmtDuration(elapsed)}</span>
-        <span className="dim">/ {fmtDuration(target)}</span>
-        <span style={{ marginLeft: 'auto' }} />
-        <button className="ghost" onClick={stop} aria-label="Dismiss rest timer">×</button>
-      </div>
-    </div>
-  )
+  const live = base > 0 && start > 0 && !stale
+  return { resting: live && !over, over: live && over, elapsed, remaining: Math.max(0, target - elapsed), target }
 }

@@ -36,14 +36,14 @@ export default function ProgramDetail() {
     <section className="stack">
       <BackButton fallback="/programs" />
       <div className="row">
-        <h2 style={{ margin: 0 }}>{p.name}</h2>
+        <h1>{p.name}</h1>
         <button
           className={`chip small${p.active ? ' selected' : ''}`}
           onClick={() => setActive.mutate(!p.active)}
           disabled={setActive.isPending}
           title={p.active ? 'Showing on your calendar; click to turn off' : 'Put this schedule on your calendar'}
         >
-          {p.active ? '● Active' : 'Activate'}
+          {p.active ? 'Active' : 'Activate'}
         </button>
         <span style={{ marginLeft: 'auto' }} />
         <ExportButtons programId={p.id} name={p.name} />
@@ -56,9 +56,9 @@ export default function ProgramDetail() {
         </button>
       </div>
       {remove.error && <p className="error">{remove.error.message}</p>}
-      <h4>Schedule</h4>
+      <h2>Schedule</h2>
       <ScheduleEditor key={p.id + p.scheduleKind + JSON.stringify(p.slots)} program={p} library={library} onSaved={refresh} />
-      <h4>Workouts</h4>
+      <h2>Workouts</h2>
       {p.workouts.length ? (
         <div className="list">
           {p.workouts.map((w) => {
@@ -69,10 +69,9 @@ export default function ProgramDetail() {
                   <span className="list-title">{w.name}</span>
                   <span className="dim small-text">
                     {library.find((l) => l.id === w.id)?.exerciseCount ?? 0} exercises
-                    {others.length > 0 && ` · also in ${others.map((o) => o.name).join(', ')}`}
+                    {others.length > 0 && `, also in ${others.map((o) => o.name).join(', ')}`}
                   </span>
                 </span>
-                <span className="dim" aria-hidden>→</span>
               </Link>
             )
           })}
@@ -182,7 +181,7 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
           <div className="row dim small-text">
             <span>Day 1 falls on</span>
             <input type="date" value={anchor} onChange={(e) => setAnchor(e.target.value)} />
-            <span>· repeats every {cycle.length} day{cycle.length === 1 ? '' : 's'}</span>
+            <span>, repeats every {cycle.length} day{cycle.length === 1 ? '' : 's'}</span>
           </div>
         </>
       )}

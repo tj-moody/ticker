@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { api, type Exercise, type LogFull } from '../api'
+import { searchExercises } from '../search'
 import { usePrefs } from '../units'
-import { ExerciseHowTo } from '../components/ExerciseImages'
+import { ExerciseHowTo, ExerciseThumb } from '../components/ExerciseImages'
 
 const METRICS = [
   ['tracksWeight', 'weight'],
@@ -18,36 +19,72 @@ export function useExercises() {
   return useQuery({ queryKey: ['exercises'], queryFn: () => api.get<Exercise[]>('/exercises'), staleTime: 5 * 60_000 })
 }
 
+/** Exercises you've logged, most recent first. */
+export function useLogged() {
+  return useQuery({
+    queryKey: ['exercises', 'logged'],
+    queryFn: () => api.get<{ id: number; lastDate: string; sessions: number }[]>('/exercises/logged'),
+  })
+}
+
+/** Distinct values of a field, most common first, for the filter menus. */
+function common(values: (string | null)[]) {
+  const n = new Map<string, number>()
+  for (const v of values) if (v) n.set(v, (n.get(v) ?? 0) + 1)
+  return [...n].sort((a, b) => b[1] - a[1]).map(([v]) => v)
+}
+
+function FilterMenu({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <label className={`add-menu small${value ? ' on' : ''}`}>
+      {value ? value[0].toUpperCase() + value.slice(1) : label} <span className="caret" aria-hidden />
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        <option value="">Any {label.toLowerCase()}</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </label>
+  )
+}
+
 export default function Exercises() {
   const { data = [], isLoading, error } = useExercises()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
   const [view, setView] = useState<'all' | 'used' | 'hidden'>('all')
-  const { data: logged = [] } = useQuery({
-    queryKey: ['exercises', 'logged'],
-    queryFn: () => api.get<{ id: number }[]>('/exercises/logged'),
-  })
-  const usedIds = useMemo(() => new Set(logged.map((l) => l.id)), [logged])
+  const [muscle, setMuscle] = useState('')
+  const [equipment, setEquipment] = useState('')
+  const { data: logged = [] } = useLogged()
+  const muscles = useMemo(() => common(data.flatMap((e) => e.primaryMuscles)), [data])
+  const kinds = useMemo(() => common(data.map((e) => e.equipment)), [data])
+  const sessions = useMemo(() => new Map(logged.map((l) => [l.id, l.sessions])), [logged])
   const hiddenCount = data.filter((e) => e.hidden).length
 
-  const filtered = useMemo(() => {
-    const s = search.toLowerCase()
-    return data.filter(
-      (e) =>
-        (view === 'hidden' ? e.hidden : !e.hidden) &&
-        (view !== 'used' || usedIds.has(e.id) || e.userId != null) &&
-        (!s || e.name.toLowerCase().includes(s) || e.primaryMuscles.some((m) => m.includes(s)) || e.equipment?.includes(s)),
-    )
-  }, [data, search, view, usedIds])
+  const filtered = useMemo(
+    () =>
+      searchExercises(
+        data.filter(
+          (e) =>
+            (view === 'hidden' ? e.hidden : !e.hidden) &&
+            (view !== 'used' || sessions.has(e.id) || e.userId != null) &&
+            (!muscle || e.primaryMuscles.includes(muscle)) &&
+            (!equipment || e.equipment === equipment),
+        ),
+        search,
+        sessions,
+      ),
+    [data, search, view, sessions, muscle, equipment],
+  )
 
   if (error) return <p className="error">{error.message}</p>
   return (
     <section className="stack">
-      <div className="row">
-        <input placeholder="Search name, muscle, equipment" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1 }} />
+      <div className="row page-head">
+        <h1>Exercises</h1>
         <button className="chip" onClick={() => setCreating(true)}>New exercise</button>
-        <span className="dim">{filtered.length}</span>
+      </div>
+      <div className="row">
+        <input type="search" aria-label="Search exercises" placeholder="Try “db row” or “hamstrings”" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1 }} />
       </div>
       <div className="row">
         {(
@@ -61,26 +98,20 @@ export default function Exercises() {
             {label}
           </button>
         ))}
+        <FilterMenu label="Muscle" value={muscle} options={muscles} onChange={setMuscle} />
+        <FilterMenu label="Equipment" value={equipment} options={kinds} onChange={setEquipment} />
+        <span className="dim small-text push">{filtered.length} exercise{filtered.length === 1 ? '' : 's'}</span>
       </div>
       {creating && <ExerciseForm onDone={() => setCreating(false)} />}
       {isLoading ? (
         <p className="dim">Loading…</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Muscles</th>
-              <th>Equipment</th>
-              <th>Tracks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((e) => (
-              <ExerciseRow key={e.id} e={e} open={selected === e.id} onToggle={() => setSelected(selected === e.id ? null : e.id)} />
-            ))}
-          </tbody>
-        </table>
+        <div className="list exercise-list">
+          {filtered.map((e) => (
+            <ExerciseRow key={e.id} e={e} open={selected === e.id} onToggle={() => setSelected(selected === e.id ? null : e.id)} />
+          ))}
+          {!filtered.length && <p className="dim">Nothing matches. Try fewer words or clear a filter.</p>}
+        </div>
       )}
     </section>
   )
@@ -88,26 +119,24 @@ export default function Exercises() {
 
 function ExerciseRow({ e, open, onToggle }: { e: Exercise; open: boolean; onToggle: () => void }) {
   return (
-    <>
-      <tr className="clickable" onClick={onToggle}>
-        <td>
-          {e.name} {e.userId != null && <span className="dim">· custom</span>}
-        </td>
-        <td className="dim">{e.primaryMuscles.join(', ')}</td>
-        <td className="dim">{e.equipment}</td>
-        <td className="dim">
+    <div className="exercise-row">
+      <button className="list-row" aria-expanded={open} onClick={onToggle}>
+        {e.images.length ? <ExerciseThumb exercise={e} /> : <span className="ex-thumb" aria-hidden />}
+        <span className="list-main">
+          <span className="list-title">{e.name}</span>
+          <span className="dim small-text list-title">{[...e.primaryMuscles, e.equipment, e.userId != null && 'custom'].filter(Boolean).join(', ')}</span>
+        </span>
+        <span className="dim small-text exercise-metrics">
           {metricLabel(e)}
-          {e.perSideDefault && ' /side'}
-        </td>
-      </tr>
+          {e.perSideDefault && ', each side'}
+        </span>
+      </button>
       {open && (
-        <tr>
-          <td colSpan={4} style={{ background: 'var(--foldout-bg)' }}>
-            <ExerciseForm exercise={e} onDone={onToggle} />
-          </td>
-        </tr>
+        <div className="foldout">
+          <ExerciseForm exercise={e} onDone={onToggle} />
+        </div>
       )}
-    </>
+    </div>
   )
 }
 

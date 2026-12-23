@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { api } from '../api'
+import { playSet, setSounds, soundsOn } from '../sound'
 import { usePrefs, type Prefs } from '../units'
 
 const OPTIONS = {
@@ -21,6 +22,7 @@ export default function Settings() {
     mutationFn: (p: Partial<Prefs>) => api.patch<Prefs>('/me', p),
     onSuccess: (p) => qc.setQueryData(['me'], p),
   })
+  const [sounds, setSoundsState] = useState(soundsOn)
   if (!prefs) return <p className="dim">Loading…</p>
 
   const row = (key: 'units' | 'distanceUnits', label: string) => (
@@ -34,7 +36,8 @@ export default function Settings() {
     </div>
   )
   return (
-    <div className="stack">
+    <div className="stack settings">
+      <h1>Settings</h1>
       <h2>Units</h2>
       {row('units', 'Weight')}
       {row('distanceUnits', 'Distance')}
@@ -45,16 +48,48 @@ export default function Settings() {
       <h2>Rest timer</h2>
       <div className="row">
         <span style={{ minWidth: 80 }}>After a set</span>
-        {[60, 90, 120, 150, 180, 240].map((sec) => (
+        {[0, 60, 90, 120, 150, 180, 240].map((sec) => (
           <button key={sec} className={`chip${(prefs.restSec ?? 90) === sec ? ' selected' : ''}`} onClick={() => save.mutate({ restSec: sec })}>
-            {sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`}
+            {sec === 0 ? 'Off' : sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`}
           </button>
         ))}
       </div>
       <p className="dim small-text" style={{ margin: 0 }}>
-        The timer starts when you check off a set (not the last one) and buzzes when this is up.
+        {prefs.restSec === 0
+          ? 'No rest timer: Done goes straight to the next set.'
+          : 'Starts when you tap Done on a set (not the last one), then buzzes and chimes when time is up.'}
       </p>
       {save.error && <span className="error">{save.error.message}</span>}
+      <h2>Compared with last time</h2>
+      <div className="row">
+        <span style={{ minWidth: 80 }}>Show</span>
+        {([false, true] as const).map((on) => (
+          <button key={String(on)} className={`chip${(prefs.showWeaker ?? false) === on ? ' selected' : ''}`} onClick={() => save.mutate({ showWeaker: on })}>
+            {on ? 'Better and weaker sets' : 'Better sets only'}
+          </button>
+        ))}
+      </div>
+      <p className="dim small-text" style={{ margin: 0 }}>
+        {prefs.showWeaker ? 'Sets below last time are marked in red.' : 'Sets below last time just count as done.'}
+      </p>
+      <h2>Sounds</h2>
+      <div className="row">
+        <span style={{ minWidth: 80 }}>In workouts</span>
+        {([true, false] as const).map((on) => (
+          <button
+            key={String(on)}
+            className={`chip${sounds === on ? ' selected' : ''}`}
+            onClick={() => {
+              setSounds(on)
+              setSoundsState(on)
+              if (on) playSet(0.4, true)
+            }}
+          >
+            {on ? 'On' : 'Off'}
+          </button>
+        ))}
+      </div>
+      <p className="dim small-text" style={{ margin: 0 }}>For finished sets and timers. Saved on this device.</p>
       <Backup />
       <h2>Account</h2>
       <div className="row">

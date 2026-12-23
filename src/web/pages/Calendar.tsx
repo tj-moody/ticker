@@ -36,14 +36,11 @@ export default function Calendar() {
 
   return (
     <section className="stack">
-      <div className="row">
-        <button className="ghost" onClick={() => shift(-1)}>←</button>
-        <strong style={{ minWidth: '9em', textAlign: 'center' }}>{label}</strong>
-        <button className="ghost" onClick={() => shift(1)}>→</button>
-        <button className="ghost" onClick={() => { setMonth(now.slice(0, 7)); setSelected(now) }}>Today</button>
-        {data && data.programs.length > 0 && (
-          <span className="dim small-text" style={{ marginLeft: 'auto' }}>{data.programs.map((p) => p.name).join(' · ')}</span>
-        )}
+      <div className="row cal-bar">
+        <h1>{label}</h1>
+        {month !== now.slice(0, 7) && <button className="chip small" onClick={() => { setMonth(now.slice(0, 7)); setSelected(now) }}>Today</button>}
+        <button className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
+        <button className="icon-btn" aria-label="Next month" onClick={() => shift(1)}>›</button>
       </div>
       <div className="cal">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="head">{d}</div>)}
@@ -65,25 +62,24 @@ export default function Calendar() {
             .join(' ')
           return (
             <div key={d} className={cls} onClick={() => setSelected(d)}>
-              <div className="date">{Number(d.slice(8))}</div>
+              <button className="date" aria-pressed={d === selected} aria-label={longDate(d)}>{Number(d.slice(8))}</button>
               {logged.map((w) => (
                 <button
                   key={w.id}
-                  className="linklike logged"
-                  style={{ display: 'block', color: 'var(--text)', textAlign: 'left' }}
+                  className={`logged${w.finishedAt ? '' : ' open'}`}
                   onClick={(e) => {
                     e.stopPropagation()
                     navigate(`/logs/${w.id}`)
                   }}
                 >
-                  {w.finishedAt ? '✓' : '…'} {w.workoutId != null ? (data?.workouts[w.workoutId] ?? 'Workout') : 'Workout'}
+                  <span>{w.workoutId != null ? (data?.workouts[w.workoutId] ?? 'Workout') : 'Freestyle'}</span>
                 </button>
               ))}
               {/* still-to-do planned workouts; ones already logged that day are shown above */}
               {planned
                 .filter((e) => !logged.some((l) => l.workoutId === e.workoutId))
-                .map((e) => <div key={e.programId} className="planned">{data?.workouts[e.workoutId!]}</div>)}
-              {logged.length === 0 && changed && planned.length === 0 && <div className="planned">rest</div>}
+                .map((e) => <div key={e.programId} className="planned"><span>{data?.workouts[e.workoutId!]}</span></div>)}
+              {logged.length === 0 && changed && planned.length === 0 && <div className="planned rest"><span>Rest</span></div>}
             </div>
           )
         })}
@@ -101,7 +97,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
   const planned = future ? entries.filter((e) => e.workoutId != null) : []
   const logged = data.logs.filter((w) => w.date === date)
   const changed = future && entries.some((e) => e.overridden || e.pausedAt)
-  // follows the schedule (including edits made here) unless you pick another workout from the ▾
+  // follows the schedule (including edits made here) unless you pick another workout from the menu
   const [picked, setPicked] = useState<string | null>(null)
   const todo = planned.filter((e) => !logged.some((l) => l.workoutId === e.workoutId))
   const pick = picked ?? (todo[0] ? encodePick({ workoutId: todo[0].workoutId, programId: todo[0].programId }) : '')
@@ -124,7 +120,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
   return (
     <div className="card day-panel">
       <div className="row day-panel-head">
-        <strong>{longDate(date)}</strong>
+        <h2>{longDate(date)}</h2>
         {changed && <span className="dim small-text">changed</span>}
       </div>
 
@@ -134,7 +130,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
       {date <= now && (
         <div className="row day-panel-section">
           {date === now && todo.length > 0 ? (
-            // a planned workout for today, not started yet: the big ▶
+            // a planned workout for today, not started yet: the big button
             <PlayButton
               verb="Start"
               name={pickName}
@@ -158,7 +154,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
       {/* schedule edits, one row per active program: today and later */}
       {future && data.programs.length > 0 && (
         <div className="day-panel-section stack" style={{ gap: 10 }}>
-          <span className="eyebrow">Schedule</span>
+          <h3>Change the schedule</h3>
           {data.programs.map((p) => (
             <ProgramDay
               key={p.id}
@@ -224,7 +220,7 @@ function ProgramDay({
       {showName && <span className="entry-program">{program.name}</span>}
       <div className="row">
         <label className="tool-select" title="Do a different workout (or rest) on this day only">
-          <span className="dim">{entry.workoutId != null ? 'Change to' : 'Rest · change to'}</span>
+          <span className="dim">{entry.workoutId != null ? 'Change to' : 'Rest, change to'}</span>
           <select value={entry.workoutId ?? ''} onChange={(e) => change.mutate(e.target.value ? Number(e.target.value) : null)}>
             <option value="">Rest</option>
             {own.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -234,7 +230,7 @@ function ProgramDay({
               </optgroup>
             )}
           </select>
-          <span className="caret" aria-hidden>▾</span>
+          <span className="caret" aria-hidden />
         </label>
         {entry.workoutId != null && (
           <button className={`chip small${moving ? ' selected' : ''}`} onClick={() => setMoving(!moving)} title="Do this workout on another day instead; this day becomes rest">

@@ -57,6 +57,13 @@
       "when": 1797587568182,
       "tag": "0007_restructure",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797985085048,
+      "tag": "0008_progress",
+      "breakpoints": true
     }
   ]
 }

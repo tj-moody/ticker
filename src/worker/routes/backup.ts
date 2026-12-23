@@ -19,6 +19,7 @@ import {
   workouts,
 } from '../db/schema'
 import type { AppEnv, Ctx, getDb } from '../env'
+import { validRestSec } from './me'
 
 // Full account backup: settings, custom exercises, hidden list, the workout
 // library, every program (schedule, pauses, calendar changes) and all logs.
@@ -43,8 +44,8 @@ interface SetRow {
   perSide: Bool
   rpe: number | null
 }
-type PlanItem = { exercise: string; notes: string | null; supersetGroup: number | null; sets: (SetRow & { restSec: number | null })[] }
-type LogItem = { exercise: string; notes: string | null; sets: (SetRow & { completed: Bool })[] }
+type PlanItem = { exercise: string; notes: string | null; supersetGroup: number | null; progress?: Bool; sets: (SetRow & { restSec: number | null })[] }
+type LogItem = { exercise: string; notes: string | null; progress?: Bool; sets: (SetRow & { completed: Bool; completedAt?: string | null })[] }
 type ExerciseDef = {
   key: string
   name: string
@@ -63,7 +64,7 @@ type ExerciseDef = {
   longDistance: Bool
   archived: Bool
 }
-type Settings = { units: 'kg' | 'lb'; distanceUnits: 'metric' | 'imperial'; restSec: number }
+type Settings = { units: 'kg' | 'lb'; distanceUnits: 'metric' | 'imperial'; restSec: number; showWeaker?: boolean }
 
 export interface Backup {
   format: typeof FORMAT
@@ -227,7 +228,7 @@ app.get('/export', async (c) => {
     format: FORMAT,
     version: VERSION,
     exportedAt: new Date().toISOString(),
-    settings: { units: me.units, distanceUnits: me.distanceUnits, restSec: me.restSec },
+    settings: { units: me.units, distanceUnits: me.distanceUnits, restSec: me.restSec, showWeaker: me.showWeaker },
     exercises: ownKept.map((e) => ({
       key: key(e.id),
       name: e.name,
@@ -259,6 +260,7 @@ app.get('/export', async (c) => {
           exercise: key(we.exerciseId),
           notes: we.notes,
           supersetGroup: we.supersetGroup,
+          progress: we.progress,
           sets: ps.filter((s) => s.workoutExerciseId === we.id).sort(byPos).map((s) => ({ ...setRow(s), restSec: s.restSec })),
         })),
     })),
@@ -287,7 +289,8 @@ app.get('/export', async (c) => {
         .map((le) => ({
           exercise: key(le.exerciseId),
           notes: le.notes,
-          sets: ls.filter((s) => s.logExerciseId === le.id).sort(byPos).map((s) => ({ ...setRow(s), completed: s.completed })),
+          progress: le.progress,
+          sets: ls.filter((s) => s.logExerciseId === le.id).sort(byPos).map((s) => ({ ...setRow(s), completed: s.completed, completedAt: iso(s.completedAt) })),
         })),
     })),
   }
@@ -345,7 +348,7 @@ app.post('/import', async (c) => {
     wRows.push({ id, userId, name: w.name, notes: w.notes, archived: !!w.archived })
     w.exercises.forEach((e, j) => {
       const weid = next('workout_exercises')
-      weRows.push({ id: weid, workoutId: id, exerciseId: ex(e.exercise), position: j, notes: e.notes, supersetGroup: e.supersetGroup })
+      weRows.push({ id: weid, workoutId: id, exerciseId: ex(e.exercise), position: j, notes: e.notes, supersetGroup: e.supersetGroup, progress: e.progress !== false })
       e.sets.forEach((s, k) => psRows.push({ ...setRow(s), weight: null, restSec: s.restSec, position: k, workoutExerciseId: weid }))
     })
   }
@@ -396,8 +399,8 @@ app.post('/import', async (c) => {
     lRows.push({ id: lid, userId, date: l.date, workoutId: workout(l.workout), programId: program, startedAt: ts(l.startedAt), finishedAt: ts(l.finishedAt), notes: l.notes })
     l.exercises.forEach((e, j) => {
       const leid = next('log_exercises')
-      leRows.push({ id: leid, logId: lid, exerciseId: ex(e.exercise), position: j, notes: e.notes })
-      e.sets.forEach((s, k) => lsRows.push({ ...setRow(s), completed: !!s.completed, position: k, logExerciseId: leid }))
+      leRows.push({ id: leid, logId: lid, exerciseId: ex(e.exercise), position: j, notes: e.notes, progress: e.progress !== false })
+      e.sets.forEach((s, k) => lsRows.push({ ...setRow(s), completed: !!s.completed, completedAt: ts(s.completedAt ?? null), position: k, logExerciseId: leid }))
     })
   }
   const hiddenRows = [...new Set(f.hidden)].map((k) => ({ userId, exerciseId: ex(k), hidden: true }))
@@ -427,7 +430,8 @@ app.post('/import', async (c) => {
       .set({
         ...(s.units === 'kg' || s.units === 'lb' ? { units: s.units } : {}),
         ...(s.distanceUnits === 'metric' || s.distanceUnits === 'imperial' ? { distanceUnits: s.distanceUnits } : {}),
-        ...(Number.isInteger(s.restSec) && s.restSec >= 15 && s.restSec <= 900 ? { restSec: s.restSec } : {}),
+        ...(validRestSec(s.restSec) ? { restSec: s.restSec } : {}),
+        ...(typeof s.showWeaker === 'boolean' ? { showWeaker: s.showWeaker } : {}),
       })
       .where(eq(users.id, userId)),
   ]

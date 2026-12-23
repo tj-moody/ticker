@@ -2,56 +2,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { BackButton } from '../components/BackButton'
-import { api, type LoggedSet, type SetValues, type LogFull } from '../api'
+import { api, today, type LoggedSet, type LogFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ExerciseHowTo, ExerciseThumb } from '../components/ExerciseImages'
-import { RestTimer, fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
-import { SetInputs } from '../components/SetInputs'
-import { toDisplay, usePrefs, useUnits, type Unit } from '../units'
+import { shortDate } from '../components/LogList'
+import { fmtDuration, startRest, stopRest, useNow } from '../components/RestTimer'
+import { Sheet } from '../components/Sheet'
+import { Stage } from '../components/Stage'
+import { Check } from '../components/Check'
+import { useDay } from '../day'
+import { Juice, type Hit } from '../components/Juice'
+import { ProgressSwitch } from '../components/ProgressSwitch'
+import { Quote } from '../components/Quote'
+import { amount, changes, quoteOf, setText, shownTrend, trendOf, type LogEntry } from '../session'
+import { playFinish, playSet, unlockSound } from '../sound'
+import { toDisplay, usePrefs, useUnits } from '../units'
 import { ExerciseForm } from './Exercises'
 
-const fmt = (n: number) => String(+n.toFixed(2))
-const allSame = <T,>(xs: T[]) => xs.every((x) => x === xs[0])
-
-/** One set's "volume" part without weight: "8", "20 s", "6×20 m". */
-function amount(s: SetValues, dist: Unit) {
-  const parts: string[] = []
-  if (s.reps != null) parts.push(fmt(s.reps))
-  if (s.distanceM != null) parts.push(`${toDisplay(s.distanceM, dist)} ${dist.label}`)
-  if (s.durationSec != null) parts.push(`${fmt(s.durationSec)} s`)
-  return parts.join('×') // tight: "3 × 6×20 m" reads as 3 sets of 6×20 m
-}
-
-/**
- * Compact summary of a session's sets, stating shared values once:
- *   3 × 8 @ 100 kg  ·  3 × 8 @ 1 / 2 / 3 kg  ·  8, 8, 7 @ 100 kg
- *   8 @ 100, 6 @ 110 kg  ·  3 × 20 s · per side
- */
-function summarize(sets: SetValues[], wu: Unit, dist: Unit) {
-  if (!sets.length) return ''
-  const amounts = sets.map((s) => amount(s, dist))
-  const weights = sets.map((s) => (s.weight == null ? null : toDisplay(s.weight, wu)))
-  const L = wu.label
-  const hasWeight = weights.some((w) => w != null)
-  const side = sets.every((s) => s.perSide) ? ' · per side' : ''
-
-  let body: string
-  if (!hasWeight) {
-    const repsOnly = sets.every((x) => x.reps != null && x.durationSec == null && x.distanceM == null)
-    body = (allSame(amounts) ? `${sets.length} × ${amounts[0]}` : amounts.join(', ')) + (repsOnly ? ' reps' : '')
-  } else if (allSame(weights)) {
-    const kg = `${fmt(weights[0] ?? 0)} ${L}`
-    body = allSame(amounts) ? `${sets.length} × ${amounts[0]} @ ${kg}` : `${amounts.join(', ')} @ ${kg}`
-  } else if (allSame(amounts)) {
-    body = `${sets.length} × ${amounts[0]} @ ${weights.map((w) => fmt(w ?? 0)).join(' / ')} ${L}`
-  } else {
-    body = sets.map((_, i) => `${amounts[i]} @ ${fmt(weights[i] ?? 0)}`).join(', ') + ` ${L}`
-  }
-  return body + side
-}
-
-const shortDate = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const LONGEST = 6 * 3600 // past this a log was left open, and its clock means nothing
 
 export default function LogView() {
   const id = Number(useParams().id)
@@ -61,18 +29,22 @@ export default function LogView() {
   const { data: w, error } = useQuery({ queryKey: key, queryFn: () => api.get<LogFull>(`/logs/${id}`) })
   const refetch = () => qc.invalidateQueries({ queryKey: key })
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
-  const now = useNow(1000)
+  const [picked, setPicked] = useState<number | null>(null) // a set opened from the list
+  const [lastEntry, setLastEntry] = useState<number | null>(null) // exercise of the last finished set
+  const [details, setDetails] = useState<number | null>(null)
+  const [hit, setHit] = useState<Hit | null>(null)
+  const { data: prefs } = usePrefs()
+  const showWeaker = prefs?.showWeaker ?? false
   const units = useUnits()
-  const [editing, setEditing] = useState<number | null>(null)
-  const [howTo, setHowTo] = useState<number | null>(null)
-  const isAdmin = usePrefs().data?.isAdmin ?? false
+  const top = useRef<HTMLDivElement>(null)
 
   const send = (setId: number) => {
     clearTimeout(timers.current.get(setId))
     timers.current.delete(setId)
     const s = qc.getQueryData<LogFull>(key)?.exercises.flatMap((e) => e.sets).find((x) => x.id === setId)
-    if (s) api.patch(`/logs/sets/${setId}`, s).catch(refetch)
+    return s ? api.patch(`/logs/sets/${setId}`, s).catch(refetch) : undefined
   }
+  const flush = () => Promise.all([...timers.current.keys()].map(send))
 
   // Optimistic local update; typing is debounced, completing a set saves now.
   const patchSet = (setId: number, patch: Partial<LoggedSet>, immediate = false) => {
@@ -89,36 +61,60 @@ export default function LogView() {
 
   // flush pending edits when leaving the page
   useEffect(() => {
-    const pending = timers.current
-    const flush = () => [...pending.keys()].forEach(send)
-    window.addEventListener('pagehide', flush)
+    const onHide = () => void flush()
+    window.addEventListener('pagehide', onHide)
     return () => {
-      window.removeEventListener('pagehide', flush)
-      flush()
+      window.removeEventListener('pagehide', onHide)
+      onHide()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  const addSet = useMutation({ mutationFn: (weId: number) => api.post(`/logs/exercises/${weId}/sets`), onSuccess: refetch })
-  const delSet = useMutation({ mutationFn: (setId: number) => api.del(`/logs/sets/${setId}`), onSuccess: refetch })
-  const addExercise = useMutation({ mutationFn: (exerciseId: number) => api.post(`/logs/${id}/exercises`, { exerciseId }), onSuccess: refetch })
-  const delExercise = useMutation({ mutationFn: (weId: number) => api.del(`/logs/exercises/${weId}`), onSuccess: refetch })
+  // save pending edits before anything that reloads the log, or the reload shows old numbers
+  const after = <A,>(fn: (a: A) => Promise<unknown>) => async (a: A) => {
+    await flush()
+    return fn(a)
+  }
+  const addSet = useMutation({ mutationFn: after((entryId: number) => api.post(`/logs/exercises/${entryId}/sets`)), onSuccess: refetch })
+  const delSet = useMutation({
+    mutationFn: (setId: number) => {
+      clearTimeout(timers.current.get(setId))
+      timers.current.delete(setId)
+      return flush().then(() => api.del(`/logs/sets/${setId}`))
+    },
+    onSuccess: refetch,
+  })
+  const addExercise = useMutation({ mutationFn: after((exerciseId: number) => api.post(`/logs/${id}/exercises`, { exerciseId })), onSuccess: refetch })
+  const delExercise = useMutation({ mutationFn: after((entryId: number) => api.del(`/logs/exercises/${entryId}`)), onSuccess: refetch })
+  const setProgress = useMutation({
+    mutationFn: after((p: { entryId: number; progress: boolean }) => api.patch(`/logs/exercises/${p.entryId}`, { progress: p.progress })),
+    onSuccess: refetch,
+  })
+  const refreshLists = () => {
+    qc.invalidateQueries({ queryKey: ['logs'] })
+    qc.invalidateQueries({ queryKey: ['calendar'] })
+  }
   const finish = useMutation({
-    mutationFn: (finished: boolean) => {
+    mutationFn: after((finished: boolean) => {
       if (finished) stopRest()
       return api.patch(`/logs/${id}`, { finished })
-    },
-    onSuccess: () => {
+    }),
+    onSuccess: (_: unknown, finished: boolean) => {
+      setPicked(null)
+      if (finished) {
+        playFinish()
+        setHit({ id: Date.now(), size: 'finish' })
+      }
       refetch()
-      qc.invalidateQueries({ queryKey: ['logs'] })
-      qc.invalidateQueries({ queryKey: ['calendar'] })
+      refreshLists()
+      window.scrollTo({ top: 0 })
     },
   })
   const remove = useMutation({
     mutationFn: () => api.del(`/logs/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['logs'] })
-      qc.invalidateQueries({ queryKey: ['calendar'] })
+      stopRest()
+      refreshLists()
       navigate('/log')
     },
   })
@@ -126,98 +122,245 @@ export default function LogView() {
   if (error) return <p className="error">{error.message}</p>
   if (!w) return <p className="dim">Loading…</p>
 
-  const all = w.exercises.flatMap((e) => e.sets)
-  const doneCount = all.filter((s) => s.completed).length
-  const started = w.startedAt ? new Date(w.startedAt).getTime() : null
-  const ended = w.finishedAt ? new Date(w.finishedAt).getTime() : now
-  const duration = started ? (ended - started) / 1000 : null
+  const finished = w.finishedAt != null
+  const all = w.exercises.flatMap((entry) => entry.sets.map((set) => ({ entry, set })))
+  const todo = all.filter((x) => !x.set.completed)
+  // the set you opened, else the next one: same exercise first, then in order
+  const current =
+    all.find((x) => x.set.id === picked) ?? (finished ? undefined : (todo.find((x) => x.entry.id === lastEntry) ?? todo[0]))
+  const quote = quoteOf(w.exercises, units.weight, units.distance, showWeaker)
+  const shown = w.exercises.find((e) => e.id === details)
+  const err = [addSet, delSet, addExercise, delExercise, setProgress, finish, remove].find((m) => m.error)?.error
+
+  const open = (setId: number) => {
+    setPicked(setId)
+    top.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
+  const change = (entry: LogEntry, set: LoggedSet, patch: Partial<LoggedSet>) => {
+    patchSet(set.id, patch)
+    // a new working weight carries to the sets after it that had the same one
+    if ('weight' in patch && !set.completed && !finished) {
+      const from = entry.sets.findIndex((s) => s.id === set.id)
+      for (const s of entry.sets.slice(from + 1)) if (!s.completed && s.weight === set.weight) patchSet(s.id, { weight: patch.weight })
+    }
+  }
+
+  const complete = (entry: LogEntry, set: LoggedSet) => {
+    patchSet(set.id, { completed: true, completedAt: finished ? null : new Date().toISOString() }, true)
+    setLastEntry(entry.id)
+    setPicked(null)
+    const prev = entry.previous?.sets[entry.sets.findIndex((s) => s.id === set.id)]
+    const better = entry.progress && trendOf(set, prev) === 'up'
+    playSet((all.length - todo.length + 1) / all.length, better)
+    navigator.vibrate?.(better ? [30, 40, 60] : 30)
+    setHit({
+      id: Date.now(),
+      size: better ? 'better' : 'set',
+      text: better && prev ? changes(set, prev, entry.exercise, units.weight, units.distance(entry.exercise)).filter((c) => c.startsWith('+')).join(', ') : undefined,
+    })
+    // no rest after the workout's final set, when filling in a finished log, or with the timer off
+    if (!finished && prefs?.restSec !== 0 && todo.some((x) => x.set.id !== set.id)) startRest()
+    else stopRest()
+  }
 
   return (
-    <section className="stack workout">
-      <BackButton fallback="/log" />
-      <div className="row">
-        <h2 style={{ margin: 0 }}>{w.workoutName ?? 'Freestyle'}</h2>
-        <span className="dim">{shortDate(w.date)}</span>
-        <span className="dim">
-          {doneCount}/{all.length} sets{duration != null && ` · ${fmtDuration(duration)}`}
-        </span>
-        <span style={{ marginLeft: 'auto' }} />
-        {w.finishedAt ? (
+    <section className={`workout${finished ? ' finished' : ''}`}>
+      <div className="workout-bar">
+        <BackButton fallback="/log" />
+        {!finished && w.startedAt && <Clock since={new Date(w.startedAt).getTime()} />}
+        {finished ? (
           <button className="ghost" onClick={() => finish.mutate(false)}>Reopen</button>
         ) : (
-          <button className="chip primary" onClick={() => finish.mutate(true)}>Finish</button>
+          <button className="chip" onClick={() => { unlockSound(); finish.mutate(true) }} disabled={finish.isPending}>Finish</button>
         )}
       </div>
-      {all.length > 0 && (
-        <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={doneCount}>
-          <div className="progress-fill" style={{ width: `${(doneCount / all.length) * 100}%` }} />
+
+      <div className="workout-main" ref={top}>
+        <div className="workout-title">
+          <h1>{w.workoutName ?? 'Freestyle'}</h1>
+          {finished && <span className="dim">{shortDate(w.date)}</span>}
         </div>
-      )}
+        <Quote
+          sets={quote}
+          currentId={finished ? null : current?.set.id}
+          startedAt={w.startedAt ? new Date(w.startedAt).getTime() : null}
+          restSec={prefs?.restSec ?? 90}
+          finished={finished}
+        />
+        {finished && <Recap log={w} />}
+        {finished && w.date === today() && <DayDone />}
 
-      {w.exercises.map((we) => {
-        const exDone = we.sets.length > 0 && we.sets.every((s) => s.completed)
-        return (
-          <div key={we.id} className={`card stack exercise-card${exDone ? ' all-done' : ''}`} style={{ gap: 6 }}>
-            <div className="row">
-              <ExerciseThumb exercise={we.exercise} onClick={() => setHowTo(howTo === we.id ? null : we.id)} />
-              <strong>{we.exercise.name}</strong>
-              <span style={{ marginLeft: 'auto' }} />
-              {(we.exercise.userId != null || isAdmin) && (
-                <button className="linklike" onClick={() => setEditing(editing === we.id ? null : we.id)} title="Fix what this exercise tracks">
-                  edit
-                </button>
-              )}
-              <button className="linklike danger" onClick={() => confirm(`Remove ${we.exercise.name}?`) && delExercise.mutate(we.id)}>remove</button>
+        <Juice hit={hit}>
+          {current ? (
+            <Stage
+              key={current.set.id}
+              entry={current.entry}
+              set={current.set}
+              onChange={(p) => change(current.entry, current.set, p)}
+              onDone={() => complete(current.entry, current.set)}
+              onUndo={() => patchSet(current.set.id, { completed: false, completedAt: null }, true)}
+              onRemove={() => {
+                setPicked(null)
+                delSet.mutate(current.set.id)
+              }}
+              onDetails={() => setDetails(current.entry.id)}
+              onClose={() => setPicked(null)}
+              showWeaker={showWeaker}
+            />
+          ) : finished ? null : all.length > 0 ? (
+            <div className="stage stage-message">
+              <h2>That's every set</h2>
+              <p>Finish now, or add another set or exercise first.</p>
+              <div className="stage-actions">
+                <button className="stage-main" onClick={() => { unlockSound(); finish.mutate(true) }} disabled={finish.isPending}>Finish workout</button>
+              </div>
             </div>
-            {howTo === we.id && (
-              <div className="foldout" style={{ padding: 10 }}>
-                <ExerciseHowTo exercise={we.exercise} />
-              </div>
-            )}
-            {editing === we.id && (
-              <div className="foldout">
-                <ExerciseForm key={we.exercise.id} exercise={we.exercise} onDone={() => setEditing(null)} />
-              </div>
-            )}
-            {we.previous && (
-              <div className="dim small-text">
-                Last ({shortDate(we.previous.date)}): {summarize(we.previous.sets, units.weight, units.distance(we.exercise))}
-              </div>
-            )}
-            {we.sets.map((s, i) => (
-              <div key={s.id} className={`set-row${s.completed ? ' completed' : ''}`}>
-                <button
-                  className={`check${s.completed ? ' on' : ''}`}
-                  aria-label={s.completed ? 'Mark set not done' : 'Mark set done'}
-                  onClick={() => {
-                    patchSet(s.id, { completed: !s.completed }, true)
-                    if (s.completed) return
-                    // no rest after the workout's final set
-                    const remaining = all.filter((x) => !x.completed && x.id !== s.id).length
-                    if (remaining > 0) startRest()
-                    else stopRest()
-                  }}
-                >
-                  ✓
-                </button>
-                <span className="dim set-num">{i + 1}</span>
-                <SetInputs mode="log" exercise={we.exercise} value={s} onChange={(v) => patchSet(s.id, v)} />
-                <button className="linklike set-del" onClick={() => delSet.mutate(s.id)} aria-label="Delete set">×</button>
-              </div>
-            ))}
-            <div>
-              <button className="linklike" onClick={() => addSet.mutate(we.id)}>+ set</button>
+          ) : (
+            <div className="stage stage-message">
+              <h2>What's first?</h2>
+              <p>Search for an exercise below. Your last weights fill in for you.</p>
             </div>
-          </div>
-        )
-      })}
-
-      <ExercisePicker onPick={(e) => addExercise.mutate(e.id)} />
-
-      <div className="row" style={{ marginTop: '1rem' }}>
-        <button className="ghost danger" onClick={() => confirm('Delete this log? Its sets are lost.') && remove.mutate()}>Delete log</button>
+          )}
+        </Juice>
+        {err && <p className="error">{err.message}</p>}
       </div>
-      {!w.finishedAt && <RestTimer />}
+
+      <div className="workout-list">
+        {w.exercises.map((e, i) => (
+          <ExerciseSets
+            key={e.id}
+            entry={e}
+            number={i + 1}
+            currentId={current?.set.id}
+            onOpen={open}
+            onAdd={() => addSet.mutate(e.id)}
+            adding={addSet.isPending}
+            onDetails={() => setDetails(e.id)}
+          />
+        ))}
+        <ExercisePicker onPick={(e) => addExercise.mutate(e.id)} />
+        <button className="ghost danger workout-delete" onClick={() => confirm('Delete this log? Its sets are lost.') && remove.mutate()}>
+          Delete log
+        </button>
+      </div>
+
+      {shown && (
+        <Details
+          entry={shown}
+          onClose={() => setDetails(null)}
+          onProgress={(progress) => setProgress.mutate({ entryId: shown.id, progress })}
+          onRemove={() => {
+            setDetails(null)
+            delExercise.mutate(shown.id)
+          }}
+        />
+      )}
     </section>
+  )
+}
+
+function Clock({ since }: { since: number }) {
+  const sec = (useNow(1000) - since) / 1000
+  return sec < LONGEST ? <span className="workout-clock" role="timer" aria-label="Time since you started">{fmtDuration(sec)}</span> : null
+}
+
+/** One exercise in the list: its sets as buttons that open on the stage. */
+function ExerciseSets({
+  entry,
+  number,
+  currentId,
+  onOpen,
+  onAdd,
+  adding,
+  onDetails,
+}: {
+  entry: LogEntry
+  /** matches its block on the chart */
+  number: number
+  currentId?: number
+  onOpen: (setId: number) => void
+  onAdd: () => void
+  adding: boolean
+  onDetails: () => void
+}) {
+  const units = useUnits()
+  const showWeaker = usePrefs().data?.showWeaker ?? false
+  const dist = units.distance(entry.exercise)
+  const name = entry.exercise.name
+  const now = entry.sets.some((s) => s.id === currentId)
+  return (
+    <div className={`ex-sets${now ? ' now' : ''}`}>
+      <div className="ex-sets-head">
+        {entry.exercise.images.length > 0 && (
+          <button className="ex-photo" onClick={onDetails} aria-label={`How to do ${name}`}>
+            <ExerciseThumb exercise={entry.exercise} />
+          </button>
+        )}
+        <h3><span className="ex-number">{number}</span>{name}</h3>
+        <button className="icon-btn" onClick={onDetails} aria-label={`${name}: how to, edit, remove`}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
+            <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+          </svg>
+        </button>
+      </div>
+      <div className="pills">
+        {entry.sets.map((s, i) => (
+          <button
+            key={s.id}
+            className={['pill', s.completed && `done ${shownTrend(entry, i, showWeaker)}`, s.id === currentId && 'current'].filter(Boolean).join(' ')}
+            aria-label={`Set ${i + 1}, ${setText(s, units.weight, dist)}, ${s.completed ? 'done' : 'to do'}`}
+            aria-current={s.id === currentId || undefined}
+            onClick={() => onOpen(s.id)}
+          >
+            {amount(s, dist) || '–'}
+            {s.weight ? <small>{toDisplay(s.weight, units.weight)} {units.weight.label}</small> : null}
+          </button>
+        ))}
+        <button className="pill add" onClick={onAdd} disabled={adding} aria-label={`Add a set of ${name}`}>+</button>
+      </div>
+    </div>
+  )
+}
+
+/** How long the finished session took. */
+function Recap({ log }: { log: LogFull }) {
+  const sec = log.startedAt && log.finishedAt ? (new Date(log.finishedAt).getTime() - new Date(log.startedAt).getTime()) / 1000 : null
+  if (sec == null || sec >= LONGEST) return null
+  return <p className="recap">Finished in <strong>{fmtDuration(sec)}</strong></p>
+}
+
+/** After the day's last scheduled workout: say so. */
+function DayDone() {
+  const { allDone, next } = useDay()
+  if (!allDone) return null
+  return (
+    <div className="day-done-note" role="status">
+      <Check />
+      <div>
+        <h2>Done for today</h2>
+        <p>That's everything on your schedule. {next}</p>
+      </div>
+    </div>
+  )
+}
+
+function Details({ entry, onClose, onProgress, onRemove }: { entry: LogEntry; onClose: () => void; onProgress: (on: boolean) => void; onRemove: () => void }) {
+  const ex = entry.exercise
+  const isAdmin = usePrefs().data?.isAdmin ?? false
+  const [editing, setEditing] = useState(false)
+  return (
+    <Sheet title={ex.name} onClose={onClose}>
+      {entry.notes && <p>{entry.notes}</p>}
+      <div>
+        <ProgressSwitch on={entry.progress} onChange={onProgress} />
+        <p className="dim small-text">Compares each set with last time. This changes today only; edit the workout's plan to change it every time.</p>
+      </div>
+      {editing ? <ExerciseForm key={ex.id} exercise={ex} onDone={() => setEditing(false)} /> : <ExerciseHowTo exercise={ex} />}
+      <div className="row">
+        {!editing && (ex.userId != null || isAdmin) && <button className="chip" onClick={() => setEditing(true)}>Edit exercise</button>}
+        <button className="ghost danger" onClick={() => confirm(`Remove ${ex.name} from this workout?`) && onRemove()}>Remove from workout</button>
+      </div>
+    </Sheet>
   )
 }

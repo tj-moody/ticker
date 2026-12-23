@@ -4,6 +4,10 @@ How to write a training program as JSON that ticker can import
 (Programs → **Import files**, several at once is fine, or **Paste JSON**). One file = one program: a
 schedule plus the workouts it uses.
 
+If you're an LLM writing one, you need this guide and
+`docs/builtin-exercises.tsv` (the exercise keys). Output plain JSON: the
+comments in the snippets below are explanations and would make the import fail.
+
 ## Shape
 
 ```jsonc
@@ -13,7 +17,7 @@ schedule plus the workouts it uses.
   "exercises": { },             // definitions for custom exercises (see below); {} if none
   "program": {
     "name": "Upper / Lower",    // required
-    "description": "optional text",
+    "description": "optional",  // saved, but not shown in the app
     "workouts": [ /* see below */ ],
     "schedule": { /* which workout happens when, see below */ }
   }
@@ -31,16 +35,37 @@ days.
 ```jsonc
 {
   "name": "Upper A",
-  "notes": "optional",
+  "notes": "optional",  // saved, but not shown in the app; put cues on the exercises
   "exercises": [
     {
       "exercise": "fedb:Barbell_Bench_Press_-_Medium_Grip",  // exercise key, see below
-      "notes": "optional, e.g. 'pause on chest'",
+      "notes": "Pause on the chest",  // optional cue, see below
+      "progress": true,               // optional, true if left out, see below
       "sets": [ { "reps": 8 }, { "reps": 8 }, { "reps": 8 } ]  // one object per set
     }
   ]
 }
 ```
+
+### Notes
+
+An exercise's `notes` show in large text during every set of it, and when
+hovering over or tapping it in the plan. Write one short cue for this program ("Hips back, stop
+when hamstrings stop you", "RPE 7-8, add weight when all sets feel like 7").
+Effort, tempo and how to add weight go here, since they have no field of their
+own. How to do the exercise belongs in a custom exercise's `instructions`;
+built-ins already have them.
+
+### Progress over time
+
+`progress` says whether the exercise is meant to improve from session to
+session. It's the "Progress over time" switch in the app.
+
+- **`true`** (or left out): each set is compared with last time, and beating it is celebrated. Use it for anything meant to get heavier, longer, faster or more: lifts, jumps, runs, and holds being built up.
+- **`false`**: the sets just count as done, with no comparison. Use it for upkeep where the same dose every time is the point: rehab and prehab, fixed isometric holds, mobility, stretching, warm-ups and cool-downs.
+
+Decide by its purpose in this program, not by the kind of exercise: a 30 s ankle
+hold done daily for upkeep is `false`, while a plank going from 30 s to 60 s is `true`.
 
 ### Set fields
 
@@ -60,7 +85,9 @@ Every field is optional; include only the ones the exercise tracks.
   - "20 s each side, 3 sets" is three `{ "durationSec": 20, "perSide": true }`.
   - "5 km run" is one `{ "distanceM": 5000 }`.
 - **Match the exercise's tracked metrics.** The app only shows inputs for the metrics an exercise tracks (weight/reps/time/distance), so a value for a metric it doesn't track is stored but invisible. Check the `tracks` column in `builtin-exercises.tsv`.
-- `rpe` and `restSec` are accepted but not currently shown. The rest timer uses one global setting.
+- **Timed sets get a countdown.** `durationSec` is the target the app counts down from, and with `perSide` it runs once for each side, so give the time for one side. Leave it out to count up instead.
+- **`perSide` has to be on every set it applies to.** The exercise's own per-side default isn't filled in on import.
+- `rpe` and `restSec` on a set, and `supersetGroup` on an exercise, are accepted but not shown. The rest timer uses one setting for everything, so put rest or superset instructions in `notes` if they matter.
 
 ## Exercise keys
 
@@ -73,7 +100,7 @@ Each exercise is referenced by a key string:
 "exercises": {
   "custom:Copenhagen Plank": {
     "name": "Copenhagen Plank",
-    "tracksWeight": false,
+    "tracksWeight": false,        // the four tracks* decide which inputs show
     "tracksReps": false,
     "tracksTime": true,
     "tracksDistance": false,
@@ -82,7 +109,7 @@ Each exercise is referenced by a key string:
     "category": "strength",       // optional
     "equipment": "body only",     // optional
     "primaryMuscles": ["adductors"],            // optional
-    "instructions": ["Lie on your side…"]       // optional
+    "instructions": ["Lie on your side…"]       // optional, one string per step
   }
 }
 ```
@@ -124,6 +151,11 @@ One workout per position.
 
 That one is upper / lower / rest, repeating every 3 days.
 
+**Something done alongside the main plan**, like a daily ankle routine, is best
+as its own program file. Only one workout fits in a position, but several
+programs can be active at once and all show up on the same day. For every day,
+use a cycle with a single slot at position 0.
+
 ## Complete example
 
 ```json
@@ -138,7 +170,8 @@ That one is upper / lower / rest, repeating every 3 days.
       "tracksTime": true,
       "tracksDistance": false,
       "perSideDefault": true,
-      "primaryMuscles": ["adductors"]
+      "primaryMuscles": ["adductors"],
+      "instructions": ["Lie on your side with your top foot on a bench.", "Lift your hips and hold a straight line."]
     }
   },
   "program": {
@@ -155,9 +188,11 @@ That one is upper / lower / rest, repeating every 3 days.
       {
         "name": "Lower",
         "exercises": [
-          { "exercise": "fedb:Barbell_Squat", "notes": "top set then back-offs", "sets": [{ "reps": 5 }, { "reps": 8 }, { "reps": 8 }] },
+          { "exercise": "fedb:Barbell_Squat", "notes": "Heavy set of 5, then lighter 8s", "sets": [{ "reps": 5 }, { "reps": 8 }, { "reps": 8 }] },
           {
             "exercise": "custom:Copenhagen Plank",
+            "notes": "Groin upkeep, stay well short of failure",
+            "progress": false,
             "sets": [{ "durationSec": 20, "perSide": true }, { "durationSec": 20, "perSide": true }]
           },
           { "exercise": "fedb:Bench_Sprint", "sets": [{ "distanceM": 20 }, { "distanceM": 20 }, { "distanceM": 20 }] }
@@ -183,9 +218,13 @@ That one is upper / lower / rest, repeating every 3 days.
 - [ ] every `fedb:` key exists in `docs/builtin-exercises.tsv`
 - [ ] every `custom:` key has a definition in `exercises` with the four `tracks*` booleans
 - [ ] set fields match what each exercise tracks; time in seconds, distance in meters
+- [ ] `perSide: true` on every set done per side
+- [ ] `progress: false` on rehab, mobility, warm-ups and holds that stay the same
+- [ ] cues are in each exercise's `notes`, short enough to read mid-set
 - [ ] no weights
 - [ ] schedule `workout` values are valid indexes into `workouts` (or `null`), one per position
 - [ ] cycle schedules have an `anchor` date
+- [ ] plain JSON, with no comments or trailing commas
 
 One file per program. Importing creates a new, inactive program; the user turns
 it on (several programs can be active at once, each adding its workouts to the

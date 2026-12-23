@@ -156,6 +156,7 @@ export default function Progress() {
 
   return (
     <section className="stack">
+      <h1>Progress</h1>
       {/* selection doubles as the legend */}
       <div className="row">
         {sel.map((s) => {

@@ -4,7 +4,7 @@ import { api } from './api'
 // Everything is stored in kg and meters; these convert at the edges (inputs,
 // summaries, charts) to the user's display units.
 
-export type Prefs = { units: 'kg' | 'lb'; distanceUnits: 'metric' | 'imperial'; isAdmin?: boolean; email?: string | null; restSec?: number }
+export type Prefs = { units: 'kg' | 'lb'; distanceUnits: 'metric' | 'imperial'; isAdmin?: boolean; email?: string | null; restSec?: number; showWeaker?: boolean }
 
 export interface Unit {
   label: string
