@@ -40,21 +40,22 @@ migrations/            drizzle-kit output, applied by `cf d1 migrations`
 
 - **Exercises** track any mix of weight / reps / time / distance (`tracks_*` flags), plus `per_side_default`. Built-ins have `user_id = NULL`; only an admin can edit them.
 - **Workouts** (`workouts → workout_exercises → planned_sets`) are the user's library of reusable plans ("Upper A"). A workout isn't owned by a program: several programs can schedule the same one, and editing it changes it everywhere. Copy it to make a variant.
-- **Programs** are schedules of workouts (`schedule_slots`, at most one workout per position). Any number can be active (`programs.active`); the calendar shows all of them, so one day can have several workouts. Copying a program copies the schedule, not the workouts.
+- **Programs** are schedules of workouts (`schedule_slots`, a row per workout; several at one position are stacked on that day in `sort` order). Any number can be active (`programs.active`); the calendar shows all of them. Copying a program copies the schedule, not the workouts.
   - `weekly`: slot position is the weekday (0 = Sun).
   - `cycle`: an N-slot list repeating forever from `schedule_anchor`, e.g. upper / lower / rest.
-  - `schedule_overrides` (one-off change on a date) and `schedule_pauses` (push a cycle back) belong to one program, so changing one program's day leaves the others alone.
+  - `schedule_overrides` (one-off change on a date, replacing that day's whole stack) and `schedule_pauses` (push a cycle back) belong to one program, so changing one program's day leaves the others alone.
   - Resolution happens in `src/shared/schedule.ts`.
 - **Logs** (`logs → log_exercises → logged_sets`) record one time a workout was done (`workout_id`, plus `program_id` when it fulfilled a schedule). Sets are copied from the plan when a log starts and never point back at it, so editing a workout doesn't change history.
 - **Weights** are stored in kg.
 
 ## Program files
 
-Use Export / Copy JSON on a program, and Import files (pick several at once) / Paste JSON (one file, or a JSON array of them) on the Programs page. The file is `ticker.program` v2 (`src/worker/routes/transfer.ts`; guide in `docs/program-format.md`):
+Use Export / Copy JSON on a program, and Import files (pick several at once) / Paste JSON (one file, or a JSON array of them) on the Programs page. Two formats, both in `src/worker/routes/transfer.ts`, with a guide in `docs/program-format.md`:
+- `ticker.workouts` v1 is a library of workouts, each with a stable `id` (`workouts.key`). Importing an id that's already there updates that workout in place.
+- `ticker.program` v3 is a schedule. Each slot lists workout ids in order, found in the file's own `workouts` or else in the library. Exports use this, with the workouts included; a workout made in the app gets its id on first export.
 - Built-in exercises are referenced as `fedb:<free-exercise-db id>`.
 - Custom exercises are embedded in full under `exercises`. On import, they're matched by name to your existing custom exercises, or created if there's no match.
-- The file carries the workouts the schedule uses; slots reference them by index in `workouts`. Importing adds them to the library as new workouts.
-- v1 files (with `days`) still import; each day becomes a workout.
+- v2 files (slots point at `workouts` by index) and v1 files (with `days`) still import; each of their workouts becomes a new one.
 - Empty fields are left out of sets.
 
 ## Deploying (first time)

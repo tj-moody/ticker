@@ -1,11 +1,12 @@
-import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { daysBetween, resolveRange, scheduledOn, type Overrides, type Schedule } from '../../shared/schedule'
+import { daysBetween, resolveRange, scheduledOn, toRows, toSlots, type Overrides, type Schedule } from '../../shared/schedule'
+import { inserts } from '../db/bulk'
 import { logs, programs, schedulePauses, scheduleOverrides, scheduleSlots, workouts } from '../db/schema'
 import type { AppEnv, Ctx } from '../env'
 
-// Every active program contributes its own entry per date. Changes (change /
+// Every active program contributes its own entries per date, one per workout. Changes (change /
 // move / push back) apply to one program and leave the others alone.
 
 const app = new Hono<AppEnv>()
@@ -22,14 +23,14 @@ async function loadSchedules(c: Ctx, ps: (typeof programs.$inferSelect)[]): Prom
   if (!ps.length) return []
   const db = c.get('db')
   const ids = ps.map((p) => p.id)
-  const slots = await db.select().from(scheduleSlots).where(inArray(scheduleSlots.programId, ids))
+  const slots = await db.select().from(scheduleSlots).where(inArray(scheduleSlots.programId, ids)).orderBy(asc(scheduleSlots.position), asc(scheduleSlots.sort))
   const pauses = await db.select().from(schedulePauses).where(inArray(schedulePauses.programId, ids))
   return ps.map((p) => ({
     program: p,
     schedule: {
       kind: p.scheduleKind,
       anchor: p.scheduleAnchor,
-      slots: slots.filter((s) => s.programId === p.id),
+      slots: toSlots(slots.filter((s) => s.programId === p.id)),
       pauses: pauses.filter((x) => x.programId === p.id).map((x) => ({ date: x.date, days: x.days })),
     },
   }))
@@ -65,24 +66,24 @@ async function overridesIn(c: Ctx, programIds: number[], from: string, to: strin
     .select()
     .from(scheduleOverrides)
     .where(and(inArray(scheduleOverrides.programId, programIds), gte(scheduleOverrides.date, from), lte(scheduleOverrides.date, to)))
-  for (const o of rows) out.get(o.programId)!.set(o.date, o.workoutId)
+    .orderBy(asc(scheduleOverrides.sort))
+  for (const o of rows) {
+    const byDate = out.get(o.programId)!
+    byDate.set(o.date, [...(byDate.get(o.date) ?? []), ...(o.workoutId == null ? [] : [o.workoutId])])
+  }
   return out
 }
 
 /**
- * Set what a program shows on a date. Choosing what its regular schedule
+ * Set the workouts a program shows on a date, in order (none = rest). Choosing what its regular schedule
  * already says there clears the change, so switching back needs no "reset".
  */
-async function setOverride(c: Ctx, p: Loaded, date: string, workoutId: number | null) {
+async function setOverride(c: Ctx, p: Loaded, date: string, workoutIds: number[]) {
   const db = c.get('db')
-  if (scheduledOn(date, p.schedule) === workoutId) {
-    await db.delete(scheduleOverrides).where(and(eq(scheduleOverrides.programId, p.program.id), eq(scheduleOverrides.date, date)))
-    return
-  }
-  await db
-    .insert(scheduleOverrides)
-    .values({ programId: p.program.id, date, workoutId })
-    .onConflictDoUpdate({ target: [scheduleOverrides.programId, scheduleOverrides.date], set: { workoutId } })
+  const clear = db.delete(scheduleOverrides).where(and(eq(scheduleOverrides.programId, p.program.id), eq(scheduleOverrides.date, date)))
+  const regular = scheduledOn(date, p.schedule).join() === workoutIds.join()
+  const rows = regular ? [] : toRows(workoutIds).map((r) => ({ programId: p.program.id, date, ...r }))
+  await db.batch([clear, ...inserts(db, scheduleOverrides, rows)])
 }
 
 // For [from, to]: what each active program schedules per date, and the logs.
@@ -100,7 +101,8 @@ app.get('/', async (c) => {
   const active = await activePrograms(c)
   const overrides = await overridesIn(c, active.map((a) => a.program.id), from, to)
 
-  // scheduled[date]: one entry per active program with a workout or a change that day
+  // scheduled[date]: an entry per workout, program by program and in the order they're done;
+  // a program resting because of a change gets one entry with no workout
   const scheduled: Record<string, { programId: number; workoutId: number | null; overridden: boolean; pausedAt: boolean }[]> = {}
   for (const a of active) {
     const o = overrides.get(a.program.id)!
@@ -108,8 +110,9 @@ app.get('/', async (c) => {
       const overridden = o.has(s.date)
       // start date of a pushed-in rest (cycle "push back"), for undo
       const pausedAt = (a.schedule.pauses ?? []).some((p) => p.date === s.date)
-      if (s.workoutId == null && !overridden && !pausedAt) continue
-      ;(scheduled[s.date] ??= []).push({ programId: a.program.id, workoutId: s.workoutId, overridden, pausedAt })
+      if (!s.workoutIds.length && !overridden && !pausedAt) continue
+      const day = (scheduled[s.date] ??= [])
+      for (const { workoutId } of toRows(s.workoutIds)) day.push({ programId: a.program.id, workoutId, overridden, pausedAt })
     }
   }
 
@@ -117,7 +120,7 @@ app.get('/', async (c) => {
   const ids = new Set<number>()
   for (const list of Object.values(scheduled)) for (const e of list) if (e.workoutId != null) ids.add(e.workoutId)
   for (const l of logged) if (l.workoutId != null) ids.add(l.workoutId)
-  for (const a of active) for (const s of a.schedule.slots) if (s.workoutId != null) ids.add(s.workoutId)
+  for (const a of active) for (const s of a.schedule.slots) for (const id of s.workoutIds) ids.add(id)
   const names = ids.size
     ? await db.select({ id: workouts.id, name: workouts.name }).from(workouts).where(inArray(workouts.id, [...ids]))
     : []
@@ -131,25 +134,28 @@ app.get('/', async (c) => {
       name: a.program.name,
       scheduleKind: a.program.scheduleKind,
       // the workouts this program uses, offered by "Change to"
-      workoutIds: [...new Set(a.schedule.slots.flatMap((s) => (s.workoutId == null ? [] : [s.workoutId])))],
+      workoutIds: [...new Set(a.schedule.slots.flatMap((s) => s.workoutIds))],
     })),
   })
 })
 
-// One-off change for one program on a date. workoutId null = rest.
+// One-off change for one program on a date: the workouts to do instead, in order. None = rest.
 app.put('/overrides/:date', async (c) => {
   const date = checkDate(c.req.param('date'))
-  const b = await c.req.json<{ programId: number; workoutId: number | null }>()
+  const b = await c.req.json<{ programId: number; workoutIds: number[] }>()
   const p = await oneProgram(c, b.programId)
-  if (b.workoutId != null) {
-    const [ok] = await c
+  const ids = b.workoutIds
+  if (!Array.isArray(ids)) throw new HTTPException(400, { message: 'workoutIds required' })
+  if (new Set(ids).size !== ids.length) throw new HTTPException(400, { message: 'a workout can only be on a day once' })
+  if (ids.length) {
+    const ok = await c
       .get('db')
       .select({ id: workouts.id })
       .from(workouts)
-      .where(and(eq(workouts.id, b.workoutId), eq(workouts.userId, c.get('userId'))))
-    if (!ok) throw new HTTPException(404, { message: 'workout not found' })
+      .where(and(inArray(workouts.id, ids), eq(workouts.userId, c.get('userId'))))
+    if (ok.length !== ids.length) throw new HTTPException(404, { message: 'workout not found' })
   }
-  await setOverride(c, p, date, b.workoutId ?? null)
+  await setOverride(c, p, date, ids)
   return c.json({ ok: true })
 })
 
@@ -163,7 +169,7 @@ app.delete('/overrides/:date', async (c) => {
   return c.body(null, 204)
 })
 
-// Move one program's workout from `from` to `to`: `to` gets it, `from` becomes rest (for that program).
+// Move everything one program has on `from` to `to`: `to` gets it, `from` becomes rest (for that program).
 app.post('/move', async (c) => {
   const b = await c.req.json<{ programId: number; from: string; to: string }>()
   const from = checkDate(b.from, 'from')
@@ -171,10 +177,10 @@ app.post('/move', async (c) => {
   if (from === to) throw new HTTPException(400, { message: 'pick a different date' })
   const p = await oneProgram(c, b.programId)
   const o = (await overridesIn(c, [p.program.id], from, from)).get(p.program.id)
-  const workoutId = scheduledOn(from, p.schedule, o)
-  if (workoutId == null) throw new HTTPException(400, { message: `nothing scheduled on ${from}` })
-  await setOverride(c, p, to, workoutId)
-  await setOverride(c, p, from, null)
+  const workoutIds = scheduledOn(from, p.schedule, o)
+  if (!workoutIds.length) throw new HTTPException(400, { message: `nothing scheduled on ${from}` })
+  await setOverride(c, p, to, workoutIds)
+  await setOverride(c, p, from, [])
   return c.json({ ok: true })
 })
 

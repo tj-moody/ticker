@@ -1,8 +1,16 @@
 # ticker program file format
 
-How to write a training program as JSON that ticker can import
-(Programs → **Import files**, several at once is fine, or **Paste JSON**). One file = one program: a
-schedule plus the workouts it uses.
+How to write training programs as JSON that ticker can import
+(Programs → **Import files**, several at once is fine, or **Paste JSON**).
+
+There are two kinds of file:
+
+- A **workout library** (`ticker.workouts`): workouts, with no schedule.
+- A **program** (`ticker.program`): a schedule that says which workouts happen on which day. It refers to workouts by `id`, and they can be in the library or in the program file itself.
+
+For several programs that share workouts (in-season, offseason…), write one
+library file and one program file each. For a single program, putting its
+workouts in the program file is simpler.
 
 If you're an LLM writing one, you need this guide and
 `docs/builtin-exercises.tsv` (the exercise keys). Output plain JSON: the
@@ -10,31 +18,43 @@ comments in the snippets below are explanations and would make the import fail.
 
 ## Shape
 
+A workout library:
+
+```jsonc
+{
+  "format": "ticker.workouts",  // required, exactly this
+  "version": 1,                 // required
+  "exercises": { },             // definitions for custom exercises (see below); {} if none
+  "workouts": [ /* see below */ ]
+}
+```
+
+A program:
+
 ```jsonc
 {
   "format": "ticker.program",   // required, exactly this
-  "version": 2,                 // required
-  "exercises": { },             // definitions for custom exercises (see below); {} if none
+  "version": 3,                 // required
+  "exercises": { },             // custom exercises used by the workouts in this file; {} if none
   "program": {
-    "name": "Upper / Lower",    // required
+    "name": "In-season",        // required
     "description": "optional",  // what the program is for; the first two lines show in the program list
-    "workouts": [ /* see below */ ],
-    "schedule": { /* which workout happens when, see below */ }
+    "workouts": [ ],            // optional: workouts defined here instead of in a library, see below
+    "schedule": { /* which workouts happen when, see below */ }
   }
 }
 ```
 
 ## Workouts
 
-`program.workouts` is a list of workouts. Each has a `name` and an ordered list
-of exercises; each exercise lists its sets in order. Importing adds every one
-to the user's workout library as a new workout (a name already in use gets the
-program name appended), so a workout can be listed once and scheduled on many
-days.
+A workout looks the same in a library's `workouts` and a program's
+`program.workouts`. It has an `id`, a `name` and an ordered list of exercises;
+each exercise lists its sets in order.
 
 ```jsonc
 {
-  "name": "Upper A",
+  "id": "upper-a",      // required, see below
+  "name": "Upper A",    // required
   "notes": "optional",  // about the whole workout; shown above the exercise list while doing it
   "exercises": [
     {
@@ -46,6 +66,22 @@ days.
   ]
 }
 ```
+
+### Workout ids
+
+The `id` is how ticker recognizes a workout. Use a short one that won't need to
+change, like `gym-a` or `upper-extras`.
+
+- **New id:** the workout is added to the user's library.
+- **Id already in the library:** that workout is updated in place. Its notes and exercises are replaced with the file's, including any changes made in the app, and every program that schedules it gets the update. It's never duplicated, and it keeps the name it has in the app: `name` is only used when the workout is first added.
+
+So two programs that both contain `gym-a` share one workout, and the plan from
+the last file imported is the one that stays. Give a variant its own id
+(`gym-a-light`). Within one file, each id can be used once.
+
+Workouts made in the app have no id until a program that schedules them is
+exported. Older files' workouts have none either, so importing a library
+doesn't match them, even by name.
 
 ### Notes
 
@@ -93,8 +129,8 @@ Every field is optional; include only the ones the exercise tracks.
 
 Each exercise is referenced by a key string:
 
-- **Built-in: `fedb:<id>`**, from the bundled library of ~890 exercises (free-exercise-db). Look keys up in **`docs/builtin-exercises.tsv`**. It has key, name, tracked metrics, per-side default, equipment and muscles. Use the key exactly, e.g. `fedb:Barbell_Squat`, `fedb:Romanian_Deadlift`. An unknown `fedb:` key makes the whole import fail, with a list of the bad keys.
-- **Custom: `custom:<name>`**, for anything not in the library. Define it once in the top-level `exercises` object under the same key:
+- **Built-in: `fedb:<id>`**, one of the ~890 bundled exercises (free-exercise-db). Look keys up in **`docs/builtin-exercises.tsv`**. It has key, name, tracked metrics, per-side default, equipment and muscles. Use the key exactly, e.g. `fedb:Barbell_Squat`, `fedb:Romanian_Deadlift`. An unknown `fedb:` key makes the whole import fail, with a list of the bad keys.
+- **Custom: `custom:<name>`**, for anything that isn't built in. Define it once in the top-level `exercises` object of the file that uses it, under the same key:
 
 ```jsonc
 "exercises": {
@@ -118,19 +154,27 @@ If the importing user already has a custom exercise with the same `name`, that o
 
 ## Schedule
 
-Two kinds. `slots[].workout` is the **index into `program.workouts`** (0 = first workout), or `null` for rest.
-One workout per position.
+Each slot is one day. `workouts` is an ordered list of workout ids, done in that
+order on that day; `[]` or `null` means rest. Ids are looked up in the same
+file's `program.workouts` first, then in the user's library. If any can't be
+found, the whole import fails with a list of them, so import the library before
+the programs, or select all the files together (libraries always go first).
 
-**Weekly**: positions are weekdays, 0 = Sunday … 6 = Saturday. Leave a weekday out, or give it `null`, for rest.
+List each position once: to stack workouts, put them in one slot, not in two
+slots with the same position. A workout can be on a day once.
+
+There are two kinds of schedule.
+
+**Weekly**: positions are weekdays, 0 = Sunday … 6 = Saturday. Leave a weekday out, or give it `[]`, for rest.
 
 ```json
 "schedule": {
   "kind": "weekly",
   "slots": [
-    { "position": 1, "workout": 0 },
-    { "position": 2, "workout": 1 },
-    { "position": 4, "workout": 0 },
-    { "position": 5, "workout": 1 }
+    { "position": 1, "workouts": ["upper", "core"] },
+    { "position": 2, "workouts": ["lower"] },
+    { "position": 4, "workouts": ["upper", "core"] },
+    { "position": 5, "workouts": ["lower"] }
   ]
 }
 ```
@@ -142,26 +186,32 @@ One workout per position.
   "kind": "cycle",
   "anchor": "2026-12-21",
   "slots": [
-    { "position": 0, "workout": 0 },
-    { "position": 1, "workout": 1 },
-    { "position": 2, "workout": null }
+    { "position": 0, "workouts": ["upper"] },
+    { "position": 1, "workouts": ["lower"] },
+    { "position": 2, "workouts": [] }
   ]
 }
 ```
 
 That one is upper / lower / rest, repeating every 3 days.
 
-**Something done alongside the main plan**, like a daily ankle routine, is best
-as its own program file. Only one workout fits in a position, but several
-programs can be active at once and all show up on the same day. For every day,
-use a cycle with a single slot at position 0.
+### Something done alongside the main plan
+
+Extras after a gym day, or a daily ankle routine, can go in either way:
+
+- **Stacked in the slot**, as in `["gym-a", "gym-a-extras"]`. Best when it belongs to certain days of this program: it moves, shifts and turns off with them.
+- **As its own program.** Several programs can be active at once, and all of them show up on the same day. Best when it runs on its own rhythm or carries on across programs, like an ankle routine that stays on when offseason becomes in-season. For every day, use a cycle with a single slot at position 0.
+
+Pick one of the two for each thing, or it will be on the calendar twice.
 
 ## Complete example
 
+A library with three workouts:
+
 ```json
 {
-  "format": "ticker.program",
-  "version": 2,
+  "format": "ticker.workouts",
+  "version": 1,
   "exercises": {
     "custom:Copenhagen Plank": {
       "name": "Copenhagen Plank",
@@ -174,61 +224,101 @@ use a cycle with a single slot at position 0.
       "instructions": ["Lie on your side with your top foot on a bench.", "Lift your hips and hold a straight line."]
     }
   },
+  "workouts": [
+    {
+      "id": "gym-a",
+      "name": "Gym A: Lower and Glutes",
+      "notes": "Leave a rep or two in the tank on everything.",
+      "exercises": [
+        { "exercise": "fedb:Barbell_Squat", "notes": "Heavy set of 5, then lighter 8s", "sets": [{ "reps": 5 }, { "reps": 8 }, { "reps": 8 }] },
+        { "exercise": "fedb:Romanian_Deadlift", "sets": [{ "reps": 8 }, { "reps": 8 }, { "reps": 8 }] }
+      ]
+    },
+    {
+      "id": "gym-a-extras",
+      "name": "Gym A Extras",
+      "exercises": [
+        {
+          "exercise": "custom:Copenhagen Plank",
+          "notes": "Groin upkeep, stay well short of failure",
+          "progress": false,
+          "sets": [{ "durationSec": 20, "perSide": true }, { "durationSec": 20, "perSide": true }]
+        }
+      ]
+    },
+    {
+      "id": "gym-b",
+      "name": "Gym B: Upper",
+      "exercises": [
+        { "exercise": "fedb:Barbell_Bench_Press_-_Medium_Grip", "sets": [{ "reps": 8 }, { "reps": 8 }, { "reps": 8 }] },
+        { "exercise": "fedb:Bent_Over_Barbell_Row", "sets": [{ "reps": 10 }, { "reps": 10 }, { "reps": 10 }] }
+      ]
+    }
+  ]
+}
+```
+
+A program that schedules them, with Gym A and its extras stacked on Monday. It
+also defines one workout of its own, since no other program needs it:
+
+```json
+{
+  "format": "ticker.program",
+  "version": 3,
+  "exercises": {},
   "program": {
-    "name": "Upper / Lower / Rest",
-    "description": "3-day cycle",
+    "name": "Offseason",
+    "description": "Three days a week, building strength",
     "workouts": [
       {
-        "name": "Upper",
+        "id": "offseason-sprints",
+        "name": "Offseason Sprints",
         "exercises": [
-          { "exercise": "fedb:Barbell_Bench_Press_-_Medium_Grip", "sets": [{ "reps": 8 }, { "reps": 8 }, { "reps": 8 }] },
-          { "exercise": "fedb:Bent_Over_Barbell_Row", "sets": [{ "reps": 10 }, { "reps": 10 }, { "reps": 10 }] }
-        ]
-      },
-      {
-        "name": "Lower",
-        "exercises": [
-          { "exercise": "fedb:Barbell_Squat", "notes": "Heavy set of 5, then lighter 8s", "sets": [{ "reps": 5 }, { "reps": 8 }, { "reps": 8 }] },
-          {
-            "exercise": "custom:Copenhagen Plank",
-            "notes": "Groin upkeep, stay well short of failure",
-            "progress": false,
-            "sets": [{ "durationSec": 20, "perSide": true }, { "durationSec": 20, "perSide": true }]
-          },
           { "exercise": "fedb:Bench_Sprint", "sets": [{ "distanceM": 20 }, { "distanceM": 20 }, { "distanceM": 20 }] }
         ]
       }
     ],
     "schedule": {
-      "kind": "cycle",
-      "anchor": "2026-12-21",
+      "kind": "weekly",
       "slots": [
-        { "position": 0, "workout": 0 },
-        { "position": 1, "workout": 1 },
-        { "position": 2, "workout": null }
+        { "position": 1, "workouts": ["gym-a", "gym-a-extras"] },
+        { "position": 3, "workouts": ["gym-b"] },
+        { "position": 5, "workouts": ["offseason-sprints"] }
       ]
     }
   }
 }
 ```
 
+An in-season program would be a second file with its own `name` and `schedule`,
+using the same `gym-a` and `gym-b`.
+
 ## Checklist
 
-- [ ] `"format": "ticker.program"`, `"version": 2`
+- [ ] libraries: `"format": "ticker.workouts"`, `"version": 1`; programs: `"format": "ticker.program"`, `"version": 3`
+- [ ] every workout has an `id`, used once per file, and the same id everywhere it means the same workout
+- [ ] a workout shared by several programs is defined in one place, the library
+- [ ] every slot has `workouts`, a list of ids (or `[]` for rest) that are all in this file or the library
+- [ ] each position is listed once, with stacked workouts in the order they're done
 - [ ] every `fedb:` key exists in `docs/builtin-exercises.tsv`
-- [ ] every `custom:` key has a definition in `exercises` with the four `tracks*` booleans
+- [ ] every `custom:` key has a definition in the `exercises` of the file that uses it, with the four `tracks*` booleans
 - [ ] set fields match what each exercise tracks; time in seconds, distance in meters
 - [ ] `perSide: true` on every set done per side
 - [ ] `progress: false` on rehab, mobility, warm-ups and holds that stay the same
 - [ ] cues for one exercise are in its `notes`, short enough to read mid-set; anything about the whole session is in the workout's `notes`
 - [ ] no weights
-- [ ] schedule `workout` values are valid indexes into `workouts` (or `null`), one per position
 - [ ] cycle schedules have an `anchor` date
 - [ ] plain JSON, with no comments or trailing commas
 
-One file per program. Importing creates a new, inactive program; the user turns
-it on (several programs can be active at once, each adding its workouts to the
-calendar).
+Importing a program always creates a new, inactive program, even if one with the
+same name exists; the user turns it on (several can be active at once, each
+adding its workouts to the calendar). An import either goes in completely or
+changes nothing.
 
-Version 1 files, which had `days` and slot `day` instead of `workouts` and
-`workout`, still import: each day becomes a workout.
+## Older files
+
+These still import as before, with every workout added as a new one (a name
+already in use gets the program name appended):
+
+- **Version 2** programs: `workouts` without ids, and one `workout` per slot, given as an index into them.
+- **Version 1** programs: `days` and slot `day` instead of `workouts` and `workout`.

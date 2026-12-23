@@ -6,6 +6,7 @@ import { api, today, type CalendarData, type Log, type LogSummary, type Schedule
 import { ActivitySheet, AddActivity } from '../components/ActivitySheet'
 import { LogList } from '../components/LogList'
 import { AddWorkoutMenu, PlayButton } from '../components/PlayButton'
+import { restack } from '../stack'
 import { decodePick, encodePick, startChoices, useStartLog } from '../startLog'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -81,7 +82,7 @@ export default function Calendar() {
               {/* still-to-do planned workouts; ones already logged that day are shown above */}
               {planned
                 .filter((e) => !logged.some((l) => l.workoutId === e.workoutId))
-                .map((e) => <div key={e.programId} className="planned"><span>{data?.workouts[e.workoutId!]}</span></div>)}
+                .map((e) => <div key={`${e.programId}-${e.workoutId}`} className="planned"><span>{data?.workouts[e.workoutId!]}</span></div>)}
               {logged.length === 0 && changed && planned.length === 0 && <div className="planned rest"><span>Rest</span></div>}
             </div>
           )
@@ -165,7 +166,7 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
               date={date}
               data={data}
               program={p}
-              entry={entries.find((e) => e.programId === p.id) ?? { programId: p.id, workoutId: null, overridden: false, pausedAt: false }}
+              entries={entries.filter((e) => e.programId === p.id)}
               library={library}
               showName={data.programs.length > 1}
               onChanged={refresh}
@@ -182,12 +183,12 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
   )
 }
 
-/** One program's workout on one date, with change / move / push back. Other programs are unaffected. */
+/** One program's workouts on one date, with change / move / push back. Other programs are unaffected. */
 function ProgramDay({
   date,
   data,
   program,
-  entry,
+  entries,
   library,
   showName,
   onChanged,
@@ -195,7 +196,7 @@ function ProgramDay({
   date: string
   data: CalendarData
   program: CalendarData['programs'][number]
-  entry: ScheduledEntry
+  entries: ScheduledEntry[]
   library: WorkoutListItem[]
   showName: boolean
   onChanged: () => void
@@ -205,7 +206,7 @@ function ProgramDay({
   const [moving, setMoving] = useState(false)
   const [moveTo, setMoveTo] = useState(addDays(date, 1))
   const change = useMutation({
-    mutationFn: (workoutId: number | null) => api.put(`/calendar/overrides/${date}`, { programId: pid, workoutId }),
+    mutationFn: (workoutIds: number[]) => api.put(`/calendar/overrides/${date}`, { programId: pid, workoutIds }),
     onSuccess: onChanged,
   })
   const reset = useMutation({ mutationFn: () => api.del(`/calendar/overrides/${date}?programId=${pid}`), onSuccess: onChanged })
@@ -217,27 +218,49 @@ function ProgramDay({
   // the program's own workouts first, then the rest of the library
   const own = program.workoutIds.map((id) => ({ id, name: data.workouts[id] ?? 'Workout' }))
   const others = library.filter((w) => !program.workoutIds.includes(w.id))
-  const name = entry.workoutId != null ? (data.workouts[entry.workoutId] ?? 'Workout') : 'Rest'
+  const stack = entries.flatMap((e) => e.workoutId ?? [])
+  const names = stack.map((id) => data.workouts[id] ?? 'Workout').join(' and ')
+  const overridden = entries.some((e) => e.overridden)
+  const pausedAt = entries.some((e) => e.pausedAt)
+  const options = (skip: number[]) => {
+    const rest = others.filter((w) => !skip.includes(w.id))
+    return (
+      <>
+        {own.filter((w) => !skip.includes(w.id)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        {rest.length > 0 && (
+          <optgroup label="Other workouts">
+            {rest.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </optgroup>
+        )}
+      </>
+    )
+  }
 
   return (
     <div className="stack program-day" style={{ gap: 6 }}>
       {showName && <span className="entry-program">{program.name}</span>}
       <div className="row">
-        <label className="tool-select" title="Do a different workout (or rest) on this day only">
-          <span className="dim">{entry.workoutId != null ? 'Change to' : 'Rest, change to'}</span>
-          <select value={entry.workoutId ?? ''} onChange={(e) => change.mutate(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">Rest</option>
-            {own.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            {others.length > 0 && (
-              <optgroup label="Other workouts">
-                {others.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </optgroup>
-            )}
-          </select>
-          <span className="caret" aria-hidden />
-        </label>
-        {entry.workoutId != null && (
-          <button className={`chip small${moving ? ' selected' : ''}`} onClick={() => setMoving(!moving)} title="Do this workout on another day instead; this day becomes rest">
+        {(stack.length ? stack : [null]).map((v, i) => (
+          <label key={i} className="tool-select" title="Do a different workout (or rest) on this day only">
+            <span className="dim">{v == null ? 'Rest, change to' : i ? 'then' : 'Change to'}</span>
+            <select value={v ?? ''} disabled={change.isPending} onChange={(e) => change.mutate(restack(stack, i, e.target.value ? Number(e.target.value) : null))}>
+              <option value="">{stack.length > 1 ? 'Take out' : 'Rest'}</option>
+              {options([])}
+            </select>
+            <span className="caret" aria-hidden />
+          </label>
+        ))}
+        {stack.length > 0 && (
+          <label className="tool-select" title="Do another workout as well, on this day only">
+            <select className="add" value="" disabled={change.isPending} onChange={(e) => change.mutate(restack(stack, stack.length, Number(e.target.value)))} aria-label="Add a workout to this day">
+              <option value="" disabled hidden>+ Add</option>
+              {options(stack)}
+            </select>
+            <span className="caret" aria-hidden />
+          </label>
+        )}
+        {stack.length > 0 && (
+          <button className={`chip small${moving ? ' selected' : ''}`} onClick={() => setMoving(!moving)} title={`Do ${names} on another day instead; this day becomes rest`}>
             Move…
           </button>
         )}
@@ -252,9 +275,9 @@ function ProgramDay({
           </button>
         )}
       </div>
-      {moving && entry.workoutId != null && (
+      {moving && stack.length > 0 && (
         <div className="row inset">
-          <span className="dim small-text">Move {name} to</span>
+          <span className="dim small-text">Move {names} to</span>
           <input type="date" value={moveTo} min={now} onChange={(e) => setMoveTo(e.target.value)} />
           <button className="chip small primary" onClick={() => move.mutate(undefined, { onSuccess: () => setMoving(false) })} disabled={!moveTo || move.isPending}>
             Move
@@ -262,12 +285,12 @@ function ProgramDay({
           <button className="linklike dim small-text" onClick={() => setMoving(false)}>cancel</button>
         </div>
       )}
-      {(entry.overridden || entry.pausedAt) && (
+      {(overridden || pausedAt) && (
         <div className="row dim small-text">
-          {entry.overridden && <span>Changed for this day only.</span>}
-          {entry.overridden && <button className="linklike small-text" onClick={() => reset.mutate()}>Reset to schedule</button>}
-          {entry.pausedAt && <span>Cycle pushed back from here.</span>}
-          {entry.pausedAt && <button className="linklike small-text" onClick={() => unpush.mutate()}>Undo push</button>}
+          {overridden && <span>Changed for this day only.</span>}
+          {overridden && <button className="linklike small-text" onClick={() => reset.mutate()}>Reset to schedule</button>}
+          {pausedAt && <span>Cycle pushed back from here.</span>}
+          {pausedAt && <button className="linklike small-text" onClick={() => unpush.mutate()}>Undo push</button>}
         </div>
       )}
       {err && <p className="error" style={{ margin: 0 }}>{err.message}</p>}

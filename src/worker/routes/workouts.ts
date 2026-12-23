@@ -80,7 +80,7 @@ type Item = {
 }
 
 /** Replace a workout's exercises + planned sets. Plans never carry weight. */
-export async function writeItems(c: Ctx, workoutId: number, items: Item[]) {
+async function writeItems(c: Ctx, workoutId: number, items: Item[]) {
   const db = c.get('db')
   await db.delete(workoutExercises).where(eq(workoutExercises.workoutId, workoutId))
   for (const [i, item] of items.entries()) {

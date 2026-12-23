@@ -80,12 +80,15 @@ export const workouts = sqliteTable(
   {
     id: id(),
     userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    // stable id from an imported file ("gym-a"): importing it again updates this workout.
+    // null for workouts made in the app, until one is exported
+    key: text('key'),
     name: text('name').notNull(),
     notes: text('notes'),
     archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index('workouts_user_idx').on(t.userId)],
+  (t) => [index('workouts_user_idx').on(t.userId), uniqueIndex('workouts_user_key_idx').on(t.userId, t.key)],
 )
 
 export const workoutExercises = sqliteTable(
@@ -149,13 +152,15 @@ export const programs = sqliteTable(
   (t) => [index('programs_user_idx').on(t.userId)],
 )
 
-// One workout (or rest) per position of a program's schedule.
+// What a program has at each position of its schedule: a row per workout, done
+// in `sort` order, or one row with no workout for rest.
 export const scheduleSlots = sqliteTable(
   'schedule_slots',
   {
     id: id(),
     programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(), // weekday for weekly, cycle index for cycle
+    sort: integer('sort').notNull().default(0), // order within the day
     workoutId: integer('workout_id').references(() => workouts.id), // null = rest
   },
   (t) => [index('schedule_slots_program_idx').on(t.programId)],
@@ -175,15 +180,18 @@ export const schedulePauses = sqliteTable(
 )
 
 // One-off change to one program's schedule on one date (change / move / skip).
+// The date's rows replace everything the program had that day: a row per
+// workout in `sort` order, or one row with no workout for rest.
 export const scheduleOverrides = sqliteTable(
   'schedule_overrides',
   {
     id: id(),
     programId: integer('program_id').notNull().references(() => programs.id, { onDelete: 'cascade' }),
     date: text('date').notNull(), // YYYY-MM-DD
+    sort: integer('sort').notNull().default(0), // order within the day
     workoutId: integer('workout_id').references(() => workouts.id), // null = rest/skip
   },
-  (t) => [uniqueIndex('schedule_overrides_program_date_idx').on(t.programId, t.date)],
+  (t) => [uniqueIndex('schedule_overrides_program_date_sort_idx').on(t.programId, t.date, t.sort)],
 )
 
 // ── logs (what was actually done) ────────────────────────────────────────

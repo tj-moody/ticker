@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { BackButton } from '../components/BackButton'
 import { api, today, type ProgramFull, type Workout, type WorkoutListItem } from '../api'
 import { addDays, parseDate, scheduledOn } from '../../shared/schedule'
+import { restack } from '../stack'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const NEW = 'new'
@@ -88,16 +89,15 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
   const qc = useQueryClient()
   const [kind, setKind] = useState(program.scheduleKind)
   const [anchor, setAnchor] = useState(program.scheduleAnchor ?? today())
-  // one workout (or rest) per weekday / cycle day
-  const [week, setWeek] = useState<(number | null)[]>(() =>
-    WEEKDAYS.map((_, i) => (program.scheduleKind === 'weekly' ? (program.slots.find((s) => s.position === i)?.workoutId ?? null) : null)),
-  )
-  const [cycle, setCycle] = useState<(number | null)[]>(() => {
+  // each weekday's / cycle day's workouts in order; none = rest
+  const slotAt = (i: number) => program.slots.find((s) => s.position === i)?.workoutIds ?? []
+  const [week, setWeek] = useState<number[][]>(() => WEEKDAYS.map((_, i) => (program.scheduleKind === 'weekly' ? slotAt(i) : [])))
+  const [cycle, setCycle] = useState<number[][]>(() => {
     if (program.scheduleKind === 'cycle' && program.slots.length) {
       const len = Math.max(...program.slots.map((s) => s.position)) + 1
-      return Array.from({ length: len }, (_, i) => program.slots.find((s) => s.position === i)?.workoutId ?? null)
+      return Array.from({ length: len }, (_, i) => slotAt(i))
     }
-    return program.workouts.length ? program.workouts.map((w) => w.id) : [null]
+    return program.workouts.length ? program.workouts.map((w) => [w.id]) : [[]]
   })
 
   const save = useMutation({
@@ -105,7 +105,7 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
       api.put(`/programs/${program.id}/schedule`, {
         kind,
         anchor: kind === 'cycle' ? anchor : null,
-        slots: (kind === 'weekly' ? week : cycle).map((workoutId, position) => ({ position, workoutId })),
+        slots: (kind === 'weekly' ? week : cycle).map((workoutIds, position) => ({ position, workoutIds })),
       }),
     onSuccess: () => {
       setSavedSnap(snapshot())
@@ -121,8 +121,7 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
   // a workout made from a tile: in the library right away, scheduled once saved
   const [made, setMade] = useState<{ id: number; name: string }[]>([])
   const options = [...library.map((w) => ({ id: w.id, name: w.name })), ...made.filter((m) => !library.some((w) => w.id === m.id))]
-  const workoutName = (id: number | null) =>
-    id == null ? 'Rest' : (options.find((w) => w.id === id)?.name ?? program.workouts.find((w) => w.id === id)?.name ?? '?')
+  const workoutName = (id: number) => options.find((w) => w.id === id)?.name ?? program.workouts.find((w) => w.id === id)?.name ?? '?'
   const create = useMutation({
     mutationFn: (name: string) => api.post<Workout>('/workouts', { name }),
     onSuccess: (w) => {
@@ -135,14 +134,29 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
     const name = prompt('New workout name, e.g. Upper A')?.trim()
     if (name) create.mutate(name, { onSuccess: (w) => onChange(w.id) })
   }
-  const tile = (label: string, v: number | null, onChange: (v: number | null) => void, onRemove?: () => void) => (
-    <div className={`slot${v == null ? ' rest' : ''}`} key={label}>
+  const tile = (label: string, stack: number[], onChange: (v: number[]) => void, onRemove?: () => void) => (
+    <div className={`slot${stack.length ? '' : ' rest'}`} key={label}>
       <span className="slot-label">{label}</span>
-      <select value={v ?? ''} onChange={(e) => pick(e.target.value, onChange)} aria-label={label}>
-        <option value="">Rest</option>
-        {options.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-        <option value={NEW}>+ New workout…</option>
-      </select>
+      {(stack.length ? stack : [null]).map((v, i) => (
+        <select
+          key={i}
+          value={v ?? ''}
+          title={v == null ? undefined : workoutName(v)}
+          onChange={(e) => pick(e.target.value, (id) => onChange(restack(stack, i, id)))}
+          aria-label={i ? `${label}, workout ${i + 1}` : label}
+        >
+          <option value="">{stack.length > 1 ? 'Take out' : 'Rest'}</option>
+          {options.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          <option value={NEW}>+ New workout…</option>
+        </select>
+      ))}
+      {stack.length > 0 && (
+        <select className="slot-more" value="" onChange={(e) => pick(e.target.value, (id) => onChange(restack(stack, stack.length, id)))} aria-label={`Add another workout to ${label}`}>
+          <option value="" disabled hidden>+ Add</option>
+          {options.filter((w) => !stack.includes(w.id)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          <option value={NEW}>+ New workout…</option>
+        </select>
+      )}
       {onRemove && (
         <button className="slot-remove" title="Remove this day from the cycle" aria-label={`Remove ${label}`} onClick={onRemove}>×</button>
       )}
@@ -153,9 +167,9 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
   const start = today()
   const preview = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(start, i)
-    const id = scheduledOn(date, { kind, anchor: kind === 'cycle' ? anchor : null, slots: slots.map((workoutId, position) => ({ position, workoutId })) })
+    const ids = scheduledOn(date, { kind, anchor: kind === 'cycle' ? anchor : null, slots: slots.map((workoutIds, position) => ({ position, workoutIds })) })
     const wd = WEEKDAYS[new Date(parseDate(date)).getUTCDay()]
-    return { date, wd: i === 0 ? 'Today' : wd, name: workoutName(id), rest: id == null }
+    return { date, wd: i === 0 ? 'Today' : wd, names: ids.length ? ids.map(workoutName) : ['Rest'], rest: !ids.length }
   })
 
   return (
@@ -177,7 +191,7 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
                 cycle.length > 1 ? () => setCycle(cycle.filter((_, j) => j !== i)) : undefined,
               ),
             )}
-            <button className="slot slot-add" onClick={() => setCycle([...cycle, null])} title="Add a day to the cycle">+ day</button>
+            <button className="slot slot-add" onClick={() => setCycle([...cycle, []])} title="Add a day to the cycle">+ day</button>
           </div>
           <div className="row dim small-text">
             <span>Day 1 falls on</span>
@@ -191,7 +205,7 @@ function ScheduleEditor({ program, library, onSaved }: { program: ProgramFull; l
         {preview.map((p) => (
           <div key={p.date} className={p.rest ? 'rest' : ''}>
             <span className="slot-label">{p.wd}</span>
-            <span>{p.name}</span>
+            <div>{p.names.map((n, i) => <span key={i} title={n}>{n}</span>)}</div>
           </div>
         ))}
       </div>

@@ -1,8 +1,8 @@
 import type { BatchItem } from 'drizzle-orm/batch'
-import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm'
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { inChunks, inserts, nextIds } from '../db/bulk'
 import {
   exerciseSettings,
   exercises,
@@ -18,7 +18,7 @@ import {
   workoutExercises,
   workouts,
 } from '../db/schema'
-import type { AppEnv, Ctx, getDb } from '../env'
+import type { AppEnv } from '../env'
 import { validRestSec } from './me'
 
 // Full account backup: settings, custom exercises, hidden list, the workout
@@ -73,7 +73,8 @@ export interface Backup {
   settings: Settings
   exercises: ExerciseDef[]
   hidden: string[] // exercise keys
-  workouts: { key: string; name: string; notes: string | null; archived: Bool; exercises: PlanItem[] }[]
+  // id: what program and workout files call it (`key` only means something in this file)
+  workouts: { key: string; id?: string | null; name: string; notes: string | null; archived: Bool; exercises: PlanItem[] }[]
   programs: {
     key: string
     name: string
@@ -82,6 +83,7 @@ export interface Backup {
     archived: Bool
     scheduleKind: 'weekly' | 'cycle'
     scheduleAnchor: string | null
+    // several rows for one position / date = stacked, in order
     slots: { position: number; workout: string | null }[]
     pauses: { date: string; days: number }[]
     overrides: { date: string; workout: string | null }[]
@@ -154,7 +156,8 @@ function fromV1(f: BackupV1): Backup {
       archived: p.archived,
       scheduleKind: p.scheduleKind,
       scheduleAnchor: p.scheduleAnchor,
-      slots: p.slots.map((s) => ({ position: s.position, workout: s.day })),
+      // one per position; the first wins
+      slots: p.slots.filter((s, i) => p.slots.findIndex((x) => x.position === s.position) === i).map((s) => ({ position: s.position, workout: s.day })),
       pauses: p.pauses,
       overrides: f.overrides.filter((o) => programFor(o.day) === p.key).map((o) => ({ date: o.date, workout: o.day })),
     })),
@@ -181,7 +184,7 @@ const setRow = (s: SetRow): SetRow => ({
   rpe: s.rpe,
 })
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
-const byPos = <T extends { position: number }>(a: T, b: T) => a.position - b.position
+const byPos = <T extends { position: number; sort?: number }>(a: T, b: T) => a.position - b.position || (a.sort ?? 0) - (b.sort ?? 0)
 
 // ── export ──────────────────────────────────────────────────────────────
 
@@ -251,6 +254,7 @@ app.get('/export', async (c) => {
     hidden: hidden.filter((h) => exKey.has(h.exerciseId)).map((h) => key(h.exerciseId)),
     workouts: wks.map((w) => ({
       key: wKey.get(w.id)!,
+      id: w.key,
       name: w.name,
       notes: w.notes,
       archived: w.archived,
@@ -275,7 +279,7 @@ app.get('/export', async (c) => {
       scheduleAnchor: p.scheduleAnchor,
       slots: slots.filter((s) => s.programId === p.id).sort(byPos).map((s) => ({ position: s.position, workout: wk(s.workoutId) })),
       pauses: pauses.filter((x) => x.programId === p.id).map((x) => ({ date: x.date, days: x.days })),
-      overrides: overrides.filter((o) => o.programId === p.id).map((o) => ({ date: o.date, workout: wk(o.workoutId) })),
+      overrides: overrides.filter((o) => o.programId === p.id).sort((a, b) => a.date.localeCompare(b.date) || a.sort - b.sort).map((o) => ({ date: o.date, workout: wk(o.workoutId) })),
     })),
     logs: lgs.map((l) => ({
       date: l.date,
@@ -347,7 +351,7 @@ app.post('/import', async (c) => {
     if (wId.has(w.key)) throw bad(`duplicate workout key ${w.key}`)
     const id = next('workouts')
     wId.set(w.key, id)
-    wRows.push({ id, userId, name: w.name, notes: w.notes, archived: !!w.archived })
+    wRows.push({ id, userId, key: w.id ?? null, name: w.name, notes: w.notes, archived: !!w.archived })
     w.exercises.forEach((e, j) => {
       const weid = next('workout_exercises')
       weRows.push({ id: weid, workoutId: id, exerciseId: ex(e.exercise), position: j, notes: e.notes, supersetGroup: e.supersetGroup, progress: e.progress !== false })
@@ -380,14 +384,10 @@ app.post('/import', async (c) => {
       scheduleKind: p.scheduleKind,
       scheduleAnchor: p.scheduleAnchor,
     })
-    const positions = new Set<number>()
-    for (const s of p.slots) {
-      if (positions.has(s.position)) continue // one workout per position
-      positions.add(s.position)
-      slotRows.push({ programId: pid, position: s.position, workoutId: workout(s.workout) })
-    }
+    // rows for the same day stack in file order
+    p.slots.forEach((s, i) => slotRows.push({ programId: pid, position: s.position, sort: i, workoutId: workout(s.workout) }))
     p.pauses.forEach((x) => pauseRows.push({ programId: pid, date: x.date, days: x.days }))
-    p.overrides.forEach((o) => ovRows.push({ programId: pid, date: o.date, workoutId: workout(o.workout) }))
+    p.overrides.forEach((o, i) => ovRows.push({ programId: pid, date: o.date, sort: i, workoutId: workout(o.workout) }))
   }
 
   // logs
@@ -446,43 +446,5 @@ app.post('/import', async (c) => {
     customExercises: exRows.length,
   })
 })
-
-// ── helpers ─────────────────────────────────────────────────────────────
-
-/** Next free id per table, counting up from the current max. */
-async function nextIds(c: Ctx) {
-  const db = c.get('db')
-  const tables = {
-    exercises,
-    programs,
-    workouts,
-    workout_exercises: workoutExercises,
-    logs,
-    log_exercises: logExercises,
-  }
-  const counters: Record<string, number> = {}
-  for (const [name, t] of Object.entries(tables)) {
-    const [r] = await db.select({ m: max(t.id) }).from(t)
-    counters[name] = r?.m ?? 0
-  }
-  return (table: keyof typeof tables) => ++counters[table]
-}
-
-/** Multi-row inserts, chunked to stay under D1's 100 bound parameters per statement. */
-function inserts<T extends SQLiteTable>(db: ReturnType<typeof getDb>, table: T, rows: T['$inferInsert'][]) {
-  if (!rows.length) return []
-  const cols = Math.max(...rows.map((r) => Object.keys(r).length))
-  const per = Math.max(1, Math.floor(100 / cols))
-  const out = []
-  for (let i = 0; i < rows.length; i += per) out.push(db.insert(table).values(rows.slice(i, i + per)))
-  return out
-}
-
-/** Run a query per chunk of ids (D1 caps bound parameters per statement). */
-async function inChunks<I, R>(ids: I[], q: (chunk: I[]) => Promise<R[]>) {
-  const out: R[] = []
-  for (let i = 0; i < ids.length; i += 90) out.push(...(await q(ids.slice(i, i + 90))))
-  return out
-}
 
 export default app

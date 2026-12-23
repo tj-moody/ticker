@@ -16,13 +16,19 @@ import { ProgressSwitch } from '../components/ProgressSwitch'
 import { Quote } from '../components/Quote'
 import { amount, changes, quoteOf, setText, shownTrend, trendOf, type LogEntry } from '../session'
 import { playFinish, playSet, unlockSound } from '../sound'
+import { useStartLog } from '../startLog'
 import { toDisplay, usePrefs, useUnits } from '../units'
 import { ExerciseForm } from './Exercises'
 
 const LONGEST = 6 * 3600 // past this a log was left open, and its clock means nothing
 
+/** Each log gets a fresh page, so going straight to the next workout carries nothing over. */
 export default function LogView() {
   const id = Number(useParams().id)
+  return <LogPage key={id} id={id} />
+}
+
+function LogPage({ id }: { id: number }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const key = ['log', id]
@@ -333,9 +339,23 @@ function Recap({ log }: { log: LogFull }) {
   return <p className="recap">Finished in <strong>{fmtDuration(sec)}</strong></p>
 }
 
-/** After the day's last scheduled workout: say so. */
+/** After a finished workout: what's still on today's schedule, or that the day is done. */
 function DayDone() {
-  const { allDone, next } = useDay()
+  const { date, cal, allDone, todo, next } = useDay()
+  const start = useStartLog(date)
+  if (todo.length) {
+    const names = todo.map((e) => cal!.workouts[e.workoutId!] ?? 'Workout')
+    return (
+      <div className="day-done-note" role="status">
+        <div>
+          <h2>Next: {names[0]}</h2>
+          {names.length > 1 && <p>Then {names.slice(1).join(', ')}.</p>}
+          {start.error && <p className="error">{start.error.message}</p>}
+        </div>
+        <button className="chip primary" onClick={() => start.mutate({ workoutId: todo[0].workoutId, programId: todo[0].programId })} disabled={start.isPending}>Start</button>
+      </div>
+    )
+  }
   if (!allDone) return null
   return (
     <div className="day-done-note" role="status">

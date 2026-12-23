@@ -1,6 +1,8 @@
 // Thin fetch wrapper + response types. Types are hand-written to keep the web
 // build independent of worker-only types; keep in sync with src/worker/db/schema.ts.
 
+import type { Slot } from '../shared/schedule'
+
 export interface Exercise {
   id: number
   userId: number | null
@@ -82,13 +84,13 @@ export interface Program {
 
 /** A row of the program list: the program plus its schedule, for a one-line summary. */
 export interface ProgramListItem extends Program {
-  slots: { position: number; workoutId: number | null }[]
+  slots: Slot[]
 }
 
 export interface ProgramFull extends Program {
-  /** one workout (or rest) per position */
-  slots: { id: number; position: number; workoutId: number | null }[]
-  /** the workouts the schedule uses */
+  /** one per position */
+  slots: Slot[]
+  /** the workouts the schedule uses, in schedule order */
   workouts: { id: number; name: string }[]
 }
 
@@ -137,7 +139,7 @@ export interface LogFull extends Log {
   }[]
 }
 
-/** What one active program has on a date. workoutId null = rest (only listed when changed). */
+/** One workout an active program has on a date. workoutId null = rest (only listed when changed). */
 export interface ScheduledEntry {
   programId: number
   workoutId: number | null
@@ -146,7 +148,7 @@ export interface ScheduledEntry {
 }
 
 export interface CalendarData {
-  /** date -> one entry per active program with a workout (or a change) that day */
+  /** date -> an entry per workout, program by program, in the order they're done */
   scheduled: Record<string, ScheduledEntry[]>
   logs: Log[]
   /** workout id -> name */

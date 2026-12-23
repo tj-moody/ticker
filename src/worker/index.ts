@@ -32,7 +32,7 @@ app.get('/health', (c) => c.json({ ok: true }))
 app.route('/me', me)
 app.route('/backup', backup)
 app.route('/exercises', exercises)
-app.route('/', transfer) // /programs/import, /programs/:id/export
+app.route('/', transfer) // /programs/import, /programs/:id/export, /workouts/import
 app.route('/', programs) // /programs
 app.route('/workouts', workouts)
 app.route('/logs', logs)

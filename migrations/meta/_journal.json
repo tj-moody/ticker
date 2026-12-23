@@ -71,6 +71,13 @@
       "when": 1797986557557,
       "tag": "0009_activities",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798007825648,
+      "tag": "0010_stacked_workouts",
+      "breakpoints": true
     }
   ]
 }

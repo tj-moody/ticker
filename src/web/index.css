@@ -1402,6 +1402,15 @@ header {
     border-color: color-mix(in srgb, var(--text) 15%, transparent);
 }
 
+.tool-select select.add {
+    width: 4.5rem;
+}
+
+.day-done-note > .chip {
+    flex: none;
+    margin-left: auto;
+}
+
 .day-done-note {
     display: flex;
     align-items: center;
@@ -1729,7 +1738,8 @@ input[type="search"] {
 
 .slot-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    /* four across on a desktop, so stacked names have room */
+    grid-template-columns: repeat(auto-fill, minmax(max(118px, 23%), 1fr));
     gap: 6px;
 }
 
@@ -1770,6 +1780,12 @@ input[type="search"] {
     color: var(--dim);
 }
 
+.slot select.slot-more {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--dim);
+}
+
 .slot-remove {
     position: absolute;
     top: 0;
@@ -1796,14 +1812,14 @@ input[type="search"] {
     font-size: 0.875rem;
 }
 
-.week-preview > div > span {
+.week-preview span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.week-preview .rest > span:last-child {
+.week-preview .rest > :last-child {
     color: var(--dim);
 }
 
@@ -1949,6 +1965,43 @@ input[type="search"] {
     background: var(--go-soft);
     color: var(--go-text);
     font-weight: 600;
+}
+
+/* sticks to the bottom: the list growing above would push it out of view */
+.import-progress {
+    position: sticky;
+    bottom: calc(1rem + var(--nav-h));
+    z-index: 1;
+    display: grid;
+    gap: 8px;
+    padding: 0.75rem 1rem;
+    border-radius: 16px;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 20px rgb(0 0 0 / 0.2);
+}
+
+.import-progress progress {
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 999px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--line);
+}
+
+.import-progress ::-webkit-progress-bar {
+    background: var(--line);
+}
+
+.import-progress ::-webkit-progress-value {
+    background: var(--go);
+    transition: width 0.3s;
+}
+
+.import-progress ::-moz-progress-bar {
+    background: var(--go);
 }
 
 /* ── calendar ───────────────────────────────────────────── */
