@@ -17,7 +17,7 @@ comments in the snippets below are explanations and would make the import fail.
   "exercises": { },             // definitions for custom exercises (see below); {} if none
   "program": {
     "name": "Upper / Lower",    // required
-    "description": "optional",  // saved, but not shown in the app
+    "description": "optional",  // what the program is for; the first two lines show in the program list
     "workouts": [ /* see below */ ],
     "schedule": { /* which workout happens when, see below */ }
   }
@@ -35,7 +35,7 @@ days.
 ```jsonc
 {
   "name": "Upper A",
-  "notes": "optional",  // saved, but not shown in the app; put cues on the exercises
+  "notes": "optional",  // about the whole workout; shown above the exercise list while doing it
   "exercises": [
     {
       "exercise": "fedb:Barbell_Bench_Press_-_Medium_Grip",  // exercise key, see below
@@ -220,7 +220,7 @@ use a cycle with a single slot at position 0.
 - [ ] set fields match what each exercise tracks; time in seconds, distance in meters
 - [ ] `perSide: true` on every set done per side
 - [ ] `progress: false` on rehab, mobility, warm-ups and holds that stay the same
-- [ ] cues are in each exercise's `notes`, short enough to read mid-set
+- [ ] cues for one exercise are in its `notes`, short enough to read mid-set; anything about the whole session is in the workout's `notes`
 - [ ] no weights
 - [ ] schedule `workout` values are valid indexes into `workouts` (or `null`), one per position
 - [ ] cycle schedules have an `anchor` date

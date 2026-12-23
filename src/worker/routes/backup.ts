@@ -88,6 +88,7 @@ export interface Backup {
   }[]
   logs: {
     date: string
+    name?: string | null // activities only
     workout: string | null
     program: string | null
     startedAt: string | null
@@ -278,6 +279,7 @@ app.get('/export', async (c) => {
     })),
     logs: lgs.map((l) => ({
       date: l.date,
+      name: l.name,
       workout: wk(l.workoutId),
       program: pk(l.programId),
       startedAt: iso(l.startedAt),
@@ -396,7 +398,7 @@ app.post('/import', async (c) => {
   for (const l of f.logs) {
     const lid = next('logs')
     const program = l.program == null ? null : (progId.get(l.program) ?? null)
-    lRows.push({ id: lid, userId, date: l.date, workoutId: workout(l.workout), programId: program, startedAt: ts(l.startedAt), finishedAt: ts(l.finishedAt), notes: l.notes })
+    lRows.push({ id: lid, userId, date: l.date, name: l.name ?? null, workoutId: workout(l.workout), programId: program, startedAt: ts(l.startedAt), finishedAt: ts(l.finishedAt), notes: l.notes })
     l.exercises.forEach((e, j) => {
       const leid = next('log_exercises')
       leRows.push({ id: leid, logId: lid, exerciseId: ex(e.exercise), position: j, notes: e.notes, progress: e.progress !== false })

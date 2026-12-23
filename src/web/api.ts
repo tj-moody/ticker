@@ -102,6 +102,8 @@ export interface LoggedSet extends SetValues {
 /** One time a workout was done (or a freestyle session). */
 export interface Log {
   id: number
+  /** set only for an activity that isn't tracked by sets */
+  name: string | null
   date: string
   workoutId: number | null
   programId: number | null
@@ -120,6 +122,8 @@ export interface LogSummary extends Log {
 
 export interface LogFull extends Log {
   workoutName: string | null
+  /** the plan's own notes, as they are now */
+  workoutNotes: string | null
   exercises: {
     id: number
     exerciseId: number

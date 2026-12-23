@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { addDays, parseDate } from '../../shared/schedule'
 import { api, type CalendarData, type Workout, type WorkoutListItem } from '../api'
 import { LogList, planSummary, shortDate } from '../components/LogList'
+import { AddActivity } from '../components/ActivitySheet'
 import { Check } from '../components/Check'
 import { AddWorkoutMenu } from '../components/PlayButton'
 import { useDay } from '../day'
@@ -28,6 +29,7 @@ export default function Log() {
   const programName = (id: number) => cal?.programs.find((p) => p.id === id)?.name
   const several = (cal?.programs.length ?? 0) > 1
 
+  const activities = recent.filter((l) => l.date === date && l.name).map((l) => l.name)
   const resting = cal != null && cal.programs.length > 0 && planned.length === 0
 
   return (
@@ -61,7 +63,7 @@ export default function Log() {
         </div>
       ) : resting ? (
         <div className="stage today-stage rest-day">
-          <h2>Rest day</h2>
+          <h2>{activities.length ? activities.join(' and ') : 'Rest day'}</h2>
           {next && <p>{next}</p>}
         </div>
       ) : allDone ? (
@@ -110,17 +112,20 @@ export default function Log() {
         })
       )}
 
+      <div className="row">
       <AddWorkoutMenu
         label={planned.length > 0 && !allDone ? 'Do a different workout' : allDone ? 'Do another workout' : 'Start a workout'}
         choices={startChoices(date, cal, library)}
         onPick={(v) => start.mutate(decodePick(v))}
         disabled={start.isPending}
       />
+      <AddActivity date={date} />
+      </div>
       {start.error && <span className="error">{start.error.message}</span>}
 
       <div className="stack recent">
         <h2>Recent</h2>
-        <LogList rows={recent.filter((w) => w.finishedAt).slice(0, 15)} empty="Finished workouts show up here." />
+        <LogList rows={recent.filter((w) => w.finishedAt && w.date <= date).slice(0, 15)} empty="Finished workouts show up here." />
       </div>
     </section>
   )
@@ -133,8 +138,8 @@ function Week({ start, today, cal }: { start: string; today: string; cal: Calend
       {Array.from({ length: 7 }, (_, i) => {
         const d = addDays(start, i)
         const day = new Date(parseDate(d))
-        const done = cal.logs.some((l) => l.date === d && l.finishedAt)
-        const planned = d >= today && cal.scheduled[d]?.some((e) => e.workoutId != null)
+        const done = d <= today && cal.logs.some((l) => l.date === d && l.finishedAt)
+        const planned = d >= today && (cal.scheduled[d]?.some((e) => e.workoutId != null) || cal.logs.some((l) => l.date === d && l.name))
         const state = done ? 'done' : planned ? 'planned' : d < today ? 'nothing logged' : 'rest'
         const full = day.toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' })
         return (

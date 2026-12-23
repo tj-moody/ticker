@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { BackButton } from '../components/BackButton'
 import { api, today, type LoggedSet, type LogFull } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
@@ -122,6 +122,8 @@ export default function LogView() {
   if (error) return <p className="error">{error.message}</p>
   if (!w) return <p className="dim">Loading…</p>
 
+  if (w.name) return <Navigate to="/calendar" replace /> // an activity: nothing to fill in here
+
   const finished = w.finishedAt != null
   const all = w.exercises.flatMap((entry) => entry.sets.map((set) => ({ entry, set })))
   const todo = all.filter((x) => !x.set.completed)
@@ -227,6 +229,7 @@ export default function LogView() {
       </div>
 
       <div className="workout-list">
+        {!finished && w.workoutNotes?.trim() && <p className="prose">{w.workoutNotes.trim()}</p>}
         {w.exercises.map((e, i) => (
           <ExerciseSets
             key={e.id}

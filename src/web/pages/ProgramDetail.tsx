@@ -56,6 +56,7 @@ export default function ProgramDetail() {
         </button>
       </div>
       {remove.error && <p className="error">{remove.error.message}</p>}
+      {p.description?.trim() && <p className="prose">{p.description.trim()}</p>}
       <h2>Schedule</h2>
       <ScheduleEditor key={p.id + p.scheduleKind + JSON.stringify(p.slots)} program={p} library={library} onSaved={refresh} />
       <h2>Workouts</h2>

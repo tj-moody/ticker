@@ -83,6 +83,7 @@ export default function WorkoutDetail() {
           Delete
         </button>
       </div>
+      {w.notes?.trim() && <p className="prose">{w.notes.trim()}</p>}
       <div className="dim small-text">
         {w.programs.length ? (
           <>

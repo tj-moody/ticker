@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import type { LogSummary, SetValues } from '../api'
 import { toDisplay, type Unit } from '../units'
+import { ActivitySheet } from './ActivitySheet'
 import { fmtDuration } from './RestTimer'
 
 export const shortDate = (d: string) =>
@@ -23,12 +24,24 @@ export function planSummary(sets: SetValues[], dist: Unit) {
 /** Logs as tappable rows. The candle fills with how much of the workout got done. */
 export function LogList({ rows, showDate = true, empty }: { rows: LogSummary[]; showDate?: boolean; empty?: string }) {
   const navigate = useNavigate()
+  const [editing, setEditing] = useState<LogSummary | null>(null)
   if (!rows.length) return empty ? <p className="dim" style={{ margin: 0 }}>{empty}</p> : null
   return (
     <div className="list">
       {rows.map((w) => {
         const sec = w.finishedAt && w.startedAt ? (new Date(w.finishedAt).getTime() - new Date(w.startedAt).getTime()) / 1000 : null
         const sub = [showDate && shortDate(w.date), !w.finishedAt && 'in progress'].filter(Boolean).join(', ')
+        if (w.name)
+          return (
+            <button key={w.id} className="list-row" onClick={() => setEditing(w)}>
+              <span className="activity-mark" aria-hidden />
+              <span className="list-main">
+                <span className="list-title">{w.name}</span>
+                {showDate && <span className="dim small-text">{shortDate(w.date)}</span>}
+                {w.notes && <span className="dim small-text clamp">{w.notes}</span>}
+              </span>
+            </button>
+          )
         return (
           <button key={w.id} className="list-row" onClick={() => navigate(`/logs/${w.id}`)}>
             <span className="fill-candle" style={{ '--f': w.setsTotal ? w.setsDone / w.setsTotal : 0 } as CSSProperties} aria-hidden />
@@ -44,6 +57,7 @@ export function LogList({ rows, showDate = true, empty }: { rows: LogSummary[]; 
           </button>
         )
       })}
+      {editing && <ActivitySheet activity={editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }

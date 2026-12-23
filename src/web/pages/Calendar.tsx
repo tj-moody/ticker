@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { addDays, parseDate } from '../../shared/schedule'
-import { api, today, type CalendarData, type LogSummary, type ScheduledEntry, type WorkoutListItem } from '../api'
+import { api, today, type CalendarData, type Log, type LogSummary, type ScheduledEntry, type WorkoutListItem } from '../api'
+import { ActivitySheet, AddActivity } from '../components/ActivitySheet'
 import { LogList } from '../components/LogList'
 import { AddWorkoutMenu, PlayButton } from '../components/PlayButton'
 import { decodePick, encodePick, startChoices, useStartLog } from '../startLog'
@@ -16,6 +17,7 @@ export default function Calendar() {
   const now = today()
   const [month, setMonth] = useState(now.slice(0, 7)) // YYYY-MM
   const [selected, setSelected] = useState<string | null>(now)
+  const [activity, setActivity] = useState<Log | null>(null)
   const first = `${month}-01`
   const gridStart = addDays(first, -new Date(parseDate(first)).getUTCDay())
   const gridEnd = addDays(gridStart, 41)
@@ -54,7 +56,7 @@ export default function Calendar() {
             'day',
             d.slice(0, 7) !== month && 'out',
             d === now && 'today',
-            logged.some((w) => w.finishedAt) && 'has-done',
+            d <= now && logged.some((w) => w.finishedAt) && 'has-done',
             d === selected && 'selected',
             changed && 'changed',
           ]
@@ -66,13 +68,14 @@ export default function Calendar() {
               {logged.map((w) => (
                 <button
                   key={w.id}
-                  className={`logged${w.finishedAt ? '' : ' open'}`}
+                  className={w.name ? `activity${d > now ? ' ahead' : ''}` : `logged${w.finishedAt ? '' : ' open'}`}
                   onClick={(e) => {
                     e.stopPropagation()
-                    navigate(`/logs/${w.id}`)
+                    if (w.name) setActivity(w)
+                    else navigate(`/logs/${w.id}`)
                   }}
                 >
-                  <span>{w.workoutId != null ? (data?.workouts[w.workoutId] ?? 'Workout') : 'Freestyle'}</span>
+                  <span>{w.name ? w.name : w.workoutId != null ? (data?.workouts[w.workoutId] ?? 'Workout') : 'Freestyle'}</span>
                 </button>
               ))}
               {/* still-to-do planned workouts; ones already logged that day are shown above */}
@@ -85,6 +88,7 @@ export default function Calendar() {
         })}
       </div>
       {selected && data && <DayPanel key={selected} date={selected} data={data} />}
+      {activity && <ActivitySheet activity={activity} onClose={() => setActivity(null)} />}
     </section>
   )
 }
@@ -126,10 +130,10 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
 
       {logged.length > 0 && <LogList rows={summaries} showDate={false} />}
 
-      {/* start today / log a past day */}
-      {date <= now && (
-        <div className="row day-panel-section">
-          {date === now && todo.length > 0 ? (
+      {/* start today / log a past day; activities can go on any day */}
+      <div className="row day-panel-section">
+        {date <= now &&
+          (date === now && todo.length > 0 ? (
             // a planned workout for today, not started yet: the big button
             <PlayButton
               verb="Start"
@@ -147,9 +151,9 @@ function DayPanel({ date, data }: { date: string; data: CalendarData }) {
               onPick={(v) => start.mutate(decodePick(v))}
               disabled={start.isPending}
             />
-          )}
-        </div>
-      )}
+          ))}
+        <AddActivity date={date} />
+      </div>
 
       {/* schedule edits, one row per active program: today and later */}
       {future && data.programs.length > 0 && (

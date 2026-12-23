@@ -92,6 +92,14 @@ async function lastSession(c: Ctx, exerciseId: number, workout: { id: number; da
 const weightAt = (prev: { sets: PrevSet[] } | null, i: number) =>
   prev?.sets.length ? prev.sets[Math.min(i, prev.sets.length - 1)].weight : null
 
+const checkDate = (d: unknown) => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new HTTPException(400, { message: 'date must be YYYY-MM-DD' })
+}
+const checkName = (n: unknown) => {
+  if (typeof n !== 'string' || !n.trim()) throw new HTTPException(400, { message: 'name required' })
+  return n.trim()
+}
+
 async function loadLog(c: Ctx, id: number) {
   const db = c.get('db')
   const w = await ownLog(c, id)
@@ -107,10 +115,11 @@ async function loadLog(c: Ctx, id: number) {
     : []
   const previous = await Promise.all(wes.map(({ we }) => lastSession(c, we.exerciseId, w)))
   const settings = await settingsFor(c, wes.map((r) => r.exercise.id))
-  const [workout] = w.workoutId == null ? [] : await db.select({ name: workouts.name }).from(workouts).where(eq(workouts.id, w.workoutId))
+  const [workout] = w.workoutId == null ? [] : await db.select({ name: workouts.name, notes: workouts.notes }).from(workouts).where(eq(workouts.id, w.workoutId))
   return {
     ...w,
     workoutName: workout?.name ?? null,
+    workoutNotes: workout?.notes ?? null,
     exercises: wes.map(({ we, exercise }, i) => ({
       ...we,
       exercise: applySetting(exercise, settings.get(exercise.id)),
@@ -146,8 +155,13 @@ app.get('/:id', async (c) => c.json(await loadLog(c, intParam(c, 'id'))))
 app.post('/', async (c) => {
   const db = c.get('db')
   const userId = c.get('userId')
-  const b = await c.req.json<{ date: string; workoutId?: number | null; programId?: number | null }>()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? '')) throw new HTTPException(400, { message: 'date must be YYYY-MM-DD' })
+  const b = await c.req.json<{ date: string; workoutId?: number | null; programId?: number | null; name?: string; notes?: string | null }>()
+  checkDate(b.date)
+  // a named activity: nothing to fill in, so it's finished from the start
+  if (b.name !== undefined) {
+    const [a] = await db.insert(logs).values({ userId, date: b.date, name: checkName(b.name), notes: b.notes ?? null, finishedAt: new Date() }).returning()
+    return c.json(await loadLog(c, a.id), 201)
+  }
   if (b.workoutId != null) {
     const [ok] = await db.select({ id: workouts.id }).from(workouts).where(and(eq(workouts.id, b.workoutId), eq(workouts.userId, userId)))
     if (!ok) throw new HTTPException(404, { message: 'workout not found' })
@@ -188,11 +202,14 @@ app.post('/', async (c) => {
 
 app.patch('/:id', async (c) => {
   const w = await ownLog(c, intParam(c, 'id'))
-  const b = await c.req.json<{ notes?: string; date?: string; finished?: boolean }>()
+  const b = await c.req.json<{ name?: string; notes?: string | null; date?: string; finished?: boolean }>()
+  if (b.date !== undefined) checkDate(b.date)
+  if (b.name !== undefined && w.name == null) throw new HTTPException(400, { message: 'only activities have a name' })
   await c
     .get('db')
     .update(logs)
     .set({
+      name: b.name === undefined ? undefined : checkName(b.name),
       notes: b.notes,
       date: b.date,
       finishedAt: b.finished === undefined ? undefined : b.finished ? new Date() : null,

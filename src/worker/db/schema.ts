@@ -197,6 +197,8 @@ export const logs = sqliteTable(
     userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     workoutId: integer('workout_id').references(() => workouts.id, { onDelete: 'set null' }), // null = freestyle
     programId: integer('program_id').references(() => programs.id, { onDelete: 'set null' }), // schedule it fulfilled
+    // set only for an activity that isn't tracked by sets ("Pickup basketball"): no workout, no exercises
+    name: text('name'),
     date: text('date').notNull(), // YYYY-MM-DD, local date the log counts for
     startedAt: integer('started_at', { mode: 'timestamp' }),
     finishedAt: integer('finished_at', { mode: 'timestamp' }),

@@ -185,6 +185,7 @@ export default function Programs() {
                 <span className="list-main">
                   <span className="list-title wrap">{p.name}</span>
                   <span className="dim small-text">{scheduleSummary(p)}</span>
+                  {p.description?.trim() && <span className="dim small-text clamp">{p.description.trim()}</span>}
                 </span>
                 <ScheduleMarks p={p} />
               </button>
